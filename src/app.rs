@@ -32,6 +32,10 @@ const KEEPALIVE_MS: u32 = 15_000;
 const WATCHDOG_MS: u32 = 5_000;
 /// Unanswered keepalives in a row after which the link counts as dead.
 const MAX_MISSED: u32 = 3;
+/// A link that dies sooner than this after connecting counts as a flap.
+const FLAP_MS: f64 = 20_000.0;
+/// A link that holds this long clears the flap count.
+const STABLE_MS: f64 = 60_000.0;
 
 /// Sleeps `ms`, or less when `poke` is set (which it clears). Returns whether poked.
 async fn nap(poke: StoredValue<bool>, ms: u32) -> bool {
@@ -556,6 +560,25 @@ pub fn App() -> impl IntoView {
     // and how many keepalives in a row got no answer.
     let probe = StoredValue::new(None::<f64>);
     let missed = StoredValue::new(0u32);
+    // Flap detection: when the current link came up, and how many links in a row died
+    // within FLAP_MS. At the edge of range a link connects and drops again and again;
+    // each flap makes the next reconnect wait longer.
+    let link_since = StoredValue::new(None::<f64>);
+    let flaps = StoredValue::new(0u32);
+    let note_drop = move || {
+        if let Some(t) = link_since.get_value() {
+            let lasted = js_sys::Date::now() - t;
+            if lasted < FLAP_MS {
+                flaps.set_value(flaps.get_value() + 1);
+                ctx.push_log(format!(
+                    "The link lasted only {:.0} s ({} short links in a row): the phone is probably at the edge of range",
+                    lasted / 1000.0,
+                    flaps.get_value()
+                ));
+            }
+        }
+        link_since.set_value(None);
+    };
     let reconnect = move || {
         if let Some(f) = reconnect_hook.get_value() {
             f();
@@ -592,6 +615,7 @@ pub fn App() -> impl IntoView {
                 ctx.machine.set_value(None);
                 ctx.name.set(None);
                 ctx.push_log("Disconnected".into());
+                note_drop();
                 if running.get_untracked() {
                     running.set(false);
                     notice.set(Some("The connection dropped while the machine was playing. Press Start again once it is back.".into()));
@@ -624,6 +648,16 @@ pub fn App() -> impl IntoView {
                 missed.set_value(0);
                 ctx.machine.set_value(Some(m));
                 ctx.name.set(Some(name));
+                let since = js_sys::Date::now();
+                link_since.set_value(Some(since));
+                // Clear the flap count once this link has held for a while.
+                spawn_local(async move {
+                    TimeoutFuture::new(STABLE_MS as u32).await;
+                    if link_since.get_value() == Some(since) && flaps.get_value() > 0 {
+                        flaps.set_value(0);
+                        ctx.push_log("The link is stable again".into());
+                    }
+                });
                 let mut steps = setup_steps();
                 let queued = ctx.take_pending();
                 if !queued.is_empty() {
@@ -659,11 +693,26 @@ pub fn App() -> impl IntoView {
             // Windows in a row without hearing the machine advertise.
             let mut unseen = 0u32;
             let mut told_waiting = false;
+            // Whether the last time the machine was heard its signal was too weak to hold a
+            // link; the blind safety-net connect is skipped then, as it would only flap.
+            let mut weak = false;
+            let mut told_weak = false;
             while ctx.keep.get_value() && ctx.machine.with_value(Option::is_none) {
                 // No use trying while the phone's Bluetooth is off; turning it on pokes.
                 if bt_off.get_untracked() {
                     nap(poke, 5_000).await;
                     continue;
+                }
+                // Links that keep dying right after connecting: wait longer each time
+                // (2, 4, 8 … 30 s) instead of hammering the machine at the edge of range.
+                let f = flaps.get_value();
+                if f > 0 {
+                    let wait = (2_000u32 << (f - 1).min(4)).min(30_000);
+                    ctx.push_log(format!("Waiting {} s before reconnecting", wait / 1000));
+                    nap(poke, wait).await;
+                    if !ctx.keep.get_value() || ctx.machine.with_value(Option::is_some) {
+                        continue;
+                    }
                 }
                 // Where the browser can watch advertisements, connect only once the machine
                 // is heard: blind connects can each hang for seconds while it is off or out of
@@ -672,9 +721,25 @@ pub fn App() -> impl IntoView {
                 let window = if document().hidden() { 30_000 } else { 8_000 };
                 let stop = move || poke.get_value() || !ctx.keep.get_value() || ctx.machine.with_value(Option::is_some);
                 match crate::ble::wait_for_advertisement(&dev, window, stop).await {
+                    crate::ble::Advert::Seen(Some(r)) if r < crate::ble::MIN_CONNECT_RSSI => {
+                        // Too weak to hold a link: connecting now would only drop again.
+                        weak = true;
+                        unseen = 0;
+                        if !told_weak {
+                            ctx.push_log(format!(
+                                "Machine heard but the signal is too weak ({r} dBm); waiting for at least {} dBm. Move the phone closer.",
+                                crate::ble::MIN_CONNECT_RSSI
+                            ));
+                            told_weak = true;
+                        }
+                        poke.set_value(false);
+                        continue;
+                    }
                     crate::ble::Advert::Seen(rssi) => {
                         unseen = 0;
                         told_waiting = false;
+                        weak = false;
+                        told_weak = false;
                         match rssi {
                             Some(r) if r < crate::ble::WEAK_RSSI => ctx.push_log(format!(
                                 "Machine heard, weak signal ({r} dBm): move the phone closer to it"
@@ -690,7 +755,11 @@ pub fn App() -> impl IntoView {
                         let poked = poke.get_value();
                         poke.set_value(false);
                         unseen += 1;
-                        if !poked && unseen % 4 != 0 {
+                        // A weak signal heard earlier goes stale after a few silent windows.
+                        if unseen >= 3 {
+                            weak = false;
+                        }
+                        if !poked && (unseen % 4 != 0 || weak) {
                             if !told_waiting {
                                 ctx.push_log("Waiting for the machine to show up (on, in range, not connected to another phone)".into());
                                 told_waiting = true;
@@ -723,6 +792,7 @@ pub fn App() -> impl IntoView {
     let restart_link = move |why: &str| {
         let Some(m) = ctx.machine.get_value() else { return };
         ctx.push_log(format!("Restarting the connection: {why}"));
+        note_drop();
         m.close_for_reboot();
         ctx.machine.set_value(None);
         ctx.name.set(None);
@@ -745,6 +815,8 @@ pub fn App() -> impl IntoView {
 
     let reboot = move |_| {
         running.set(false);
+        // A deliberate restart is not a flap.
+        link_since.set_value(None);
         restart_link("Reboot pressed");
     };
 

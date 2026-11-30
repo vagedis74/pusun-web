@@ -45,6 +45,9 @@ pub const RECONNECT_ATTEMPTS: u32 = 2;
 const CONNECT_TIMEOUT_MS: u32 = 15_000;
 /// Signal strength (dBm) below which the log warns that the phone is far from the machine.
 pub const WEAK_RSSI: i32 = -85;
+/// Below this (dBm) a reconnect does not connect at all: such a link tends to drop again
+/// within seconds, so connecting only makes it flap. The PC measured −97 dBm at the edge.
+pub const MIN_CONNECT_RSSI: i32 = -88;
 const NOTIFY_TIMEOUT_MS: u32 = 4_000;
 /// A write that has not settled by then is reported as failed instead of blocking
 /// every later write (they are serialized).

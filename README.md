@@ -194,10 +194,14 @@ Web Bluetooth gives a page no background service, so the app keeps the link up i
   `BluetoothDevice.watchAdvertisements()`, a reconnect first listens for the machine (8 s
   windows, 30 s while hidden) and connects the moment it is heard, instead of blind connects
   that can each hang for seconds while it is off or out of range. The log shows the signal
-  strength and warns below −85 dBm. It still connects blindly when the page is shown again,
+  strength and warns below −85 dBm; below −88 dBm it does not connect at all and waits for a
+  stronger signal, because such a link drops again within seconds. It still connects blindly when the page is shown again,
   Bluetooth comes back, or every fourth silent window. On Chrome for Android this may need
   `chrome://flags/#enable-experimental-web-platform-features`; without it reconnects work as
   before. A machine connected to another phone or PC does not advertise and is not found.
+- **Backs off when the link flaps.** A link that drops within 20 s of connecting counts as a
+  flap (the log says the phone is probably at the edge of range); each flap in a row makes the
+  next reconnect wait longer (2, 4, 8, 16, then 30 s). A link that holds 60 s clears the count.
 - **Commands wait for the link.** A command given while the link is down, or one that fails,
   is queued and sent once the link is back, if that is within 15 s. Older commands are dropped,
   so a drill never starts long after it was asked for. Stop clears the queue. A drill that
