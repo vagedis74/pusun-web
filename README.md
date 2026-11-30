@@ -188,6 +188,16 @@ Web Bluetooth gives a page no background service, so the app keeps the link up i
   asleep), the app connects to the same machine again without the device chooser, with pauses
   of 0.5 s growing to 8 s (30 s while the page is hidden), until it is back or Disconnect or
   Cancel is pressed. The court table and settings are sent again after every connect.
+  A reconnect round makes 2 connect attempts (a manual connect 3), so a round that cannot
+  reach the machine ends sooner.
+- **Waits for the machine to advertise.** Where Chrome has
+  `BluetoothDevice.watchAdvertisements()`, a reconnect first listens for the machine (8 s
+  windows, 30 s while hidden) and connects the moment it is heard, instead of blind connects
+  that can each hang for seconds while it is off or out of range. The log shows the signal
+  strength and warns below −85 dBm. It still connects blindly when the page is shown again,
+  Bluetooth comes back, or every fourth silent window. On Chrome for Android this may need
+  `chrome://flags/#enable-experimental-web-platform-features`; without it reconnects work as
+  before. A machine connected to another phone or PC does not advertise and is not found.
 - **Commands wait for the link.** A command given while the link is down, or one that fails,
   is queued and sent once the link is back, if that is within 15 s. Older commands are dropped,
   so a drill never starts long after it was asked for. Stop clears the queue. A drill that

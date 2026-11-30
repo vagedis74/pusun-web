@@ -38,8 +38,13 @@ fn js_err(e: JsValue) -> String {
         .unwrap_or_else(|| format!("{e:?}"))
 }
 
-const CONNECT_ATTEMPTS: u32 = 3;
+/// Connect attempts when the user connects; automatic reconnects use fewer, because
+/// their own loop tries again anyway and a long round delays noticing the machine.
+pub const CONNECT_ATTEMPTS: u32 = 3;
+pub const RECONNECT_ATTEMPTS: u32 = 2;
 const CONNECT_TIMEOUT_MS: u32 = 15_000;
+/// Signal strength (dBm) below which the log warns that the phone is far from the machine.
+pub const WEAK_RSSI: i32 = -85;
 const NOTIFY_TIMEOUT_MS: u32 = 4_000;
 /// A write that has not settled by then is reported as failed instead of blocking
 /// every later write (they are serialized).
@@ -122,6 +127,7 @@ impl Machine {
     /// `log` receives each step, so a failure on the phone shows where it stopped.
     pub async fn connect(
         device: Option<BluetoothDevice>,
+        attempts: u32,
         on_notify: impl Fn(Vec<u8>) + 'static,
         on_disconnect: impl Fn() + 'static,
         log: impl Fn(String),
@@ -156,8 +162,9 @@ impl Machine {
         // (status 133), and a connect can hang without ever settling, so retry with a timeout.
         let mut last_err = String::new();
         let mut chars = None;
-        for attempt in 1..=CONNECT_ATTEMPTS {
-            log(format!("Connecting (attempt {attempt}/{CONNECT_ATTEMPTS})"));
+        let attempts = attempts.max(1);
+        for attempt in 1..=attempts {
+            log(format!("Connecting (attempt {attempt}/{attempts})"));
             let timeout = TimeoutFuture::new(CONNECT_TIMEOUT_MS).map(|_| Err(format!("timed out after {} s", CONNECT_TIMEOUT_MS / 1000)));
             let result = futures::select! {
                 r = open_gatt(&device, &uuids, &log).fuse() => r,
@@ -174,7 +181,7 @@ impl Machine {
                     if let Some(s) = device.gatt() {
                         s.disconnect();
                     }
-                    if attempt < CONNECT_ATTEMPTS {
+                    if attempt < attempts {
                         TimeoutFuture::new(1000).await;
                     }
                 }
@@ -339,6 +346,75 @@ pub async fn known_devices() -> Vec<BluetoothDevice> {
     let Ok(p) = f.call0(&bt) else { return Vec::new() };
     let Ok(list) = JsFuture::from(js_sys::Promise::from(p)).await else { return Vec::new() };
     js_sys::Array::from(&list).iter().map(|d| d.unchecked_into::<BluetoothDevice>()).collect()
+}
+
+/// What [`wait_for_advertisement`] found out.
+pub enum Advert {
+    /// The machine advertised (it is on, in range and not connected elsewhere), with
+    /// the signal strength in dBm when the browser reported it.
+    Seen(Option<i32>),
+    /// Nothing heard before the time ran out or `stop` said to give up.
+    NotSeen,
+    /// This browser cannot watch advertisements; connect blindly instead.
+    Unsupported,
+}
+
+/// Waits up to `ms` for `device` to advertise, checking `stop` every 100 ms. Uses
+/// `BluetoothDevice.watchAdvertisements()`, which Chrome offers only on some versions
+/// and flags; without it this returns [`Advert::Unsupported`] at once.
+/// Connecting only once the machine is heard avoids blind GATT connects, which on
+/// Android can each hang for many seconds while the machine is off or out of range.
+pub async fn wait_for_advertisement(device: &BluetoothDevice, ms: u32, stop: impl Fn() -> bool) -> Advert {
+    let Ok(watch) = js_sys::Reflect::get(device, &"watchAdvertisements".into()) else { return Advert::Unsupported };
+    let Some(watch) = watch.dyn_ref::<js_sys::Function>() else { return Advert::Unsupported };
+    let Ok(ctor) = js_sys::Reflect::get(&js_sys::global(), &"AbortController".into()) else { return Advert::Unsupported };
+    let Some(ctor) = ctor.dyn_ref::<js_sys::Function>() else { return Advert::Unsupported };
+    let Ok(abort) = js_sys::Reflect::construct(ctor, &js_sys::Array::new()) else { return Advert::Unsupported };
+    let Ok(signal) = js_sys::Reflect::get(&abort, &"signal".into()) else { return Advert::Unsupported };
+
+    let heard: Rc<Cell<Option<Option<i32>>>> = Rc::new(Cell::new(None));
+    let on_adv = {
+        let heard = heard.clone();
+        Closure::<dyn FnMut(web_sys::Event)>::new(move |e: web_sys::Event| {
+            let rssi = js_sys::Reflect::get(&e, &"rssi".into()).ok().and_then(|v| v.as_f64()).map(|v| v as i32);
+            heard.set(Some(rssi));
+        })
+    };
+    if device.add_event_listener_with_callback("advertisementreceived", on_adv.as_ref().unchecked_ref()).is_err() {
+        return Advert::Unsupported;
+    }
+    let opts = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&opts, &"signal".into(), &signal);
+    let started = match watch.call1(device, &opts) {
+        Ok(p) => JsFuture::from(js_sys::Promise::from(p)).await.is_ok(),
+        Err(_) => false,
+    };
+
+    let mut result = Advert::Unsupported;
+    if started {
+        result = Advert::NotSeen;
+        let mut left = ms;
+        loop {
+            if let Some(rssi) = heard.get() {
+                result = Advert::Seen(rssi);
+                break;
+            }
+            if left == 0 || stop() {
+                break;
+            }
+            let step = left.min(100);
+            TimeoutFuture::new(step).await;
+            left -= step;
+        }
+    }
+    // Stop watching: scanning costs battery, and Chrome allows only one watch per device.
+    if let Ok(f) = js_sys::Reflect::get(&abort, &"abort".into()) {
+        if let Some(f) = f.dyn_ref::<js_sys::Function>() {
+            let _ = f.call0(&abort);
+        }
+    }
+    let _ = device.remove_event_listener_with_callback("advertisementreceived", on_adv.as_ref().unchecked_ref());
+    result
 }
 
 /// Asks the browser to keep the screen on, which also keeps Android from putting the

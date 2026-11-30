@@ -603,7 +603,8 @@ pub fn App() -> impl IntoView {
                 }
             });
         };
-        match Machine::connect(dev, on_notify, on_disconnect, move |line| ctx.push_log(line)).await {
+        let attempts = if report { crate::ble::CONNECT_ATTEMPTS } else { crate::ble::RECONNECT_ATTEMPTS };
+        match Machine::connect(dev, attempts, on_notify, on_disconnect, move |line| ctx.push_log(line)).await {
             Ok(m) => {
                 let name = m.name.clone();
                 ctx.push_log(format!("Connected to {name}"));
@@ -655,11 +656,49 @@ pub fn App() -> impl IntoView {
         spawn_local(async move {
             let mut pause = 500;
             let mut tries = 0;
+            // Windows in a row without hearing the machine advertise.
+            let mut unseen = 0u32;
+            let mut told_waiting = false;
             while ctx.keep.get_value() && ctx.machine.with_value(Option::is_none) {
                 // No use trying while the phone's Bluetooth is off; turning it on pokes.
                 if bt_off.get_untracked() {
                     nap(poke, 5_000).await;
                     continue;
+                }
+                // Where the browser can watch advertisements, connect only once the machine
+                // is heard: blind connects can each hang for seconds while it is off or out of
+                // range. Still connect blindly when poked (page shown, Bluetooth back) and every
+                // fourth silent window, in case advertisements are not delivered.
+                let window = if document().hidden() { 30_000 } else { 8_000 };
+                let stop = move || poke.get_value() || !ctx.keep.get_value() || ctx.machine.with_value(Option::is_some);
+                match crate::ble::wait_for_advertisement(&dev, window, stop).await {
+                    crate::ble::Advert::Seen(rssi) => {
+                        unseen = 0;
+                        told_waiting = false;
+                        match rssi {
+                            Some(r) if r < crate::ble::WEAK_RSSI => ctx.push_log(format!(
+                                "Machine heard, weak signal ({r} dBm): move the phone closer to it"
+                            )),
+                            Some(r) => ctx.push_log(format!("Machine heard ({r} dBm)")),
+                            None => ctx.push_log("Machine heard".into()),
+                        }
+                    }
+                    crate::ble::Advert::NotSeen => {
+                        if !ctx.keep.get_value() || ctx.machine.with_value(Option::is_some) {
+                            continue;
+                        }
+                        let poked = poke.get_value();
+                        poke.set_value(false);
+                        unseen += 1;
+                        if !poked && unseen % 4 != 0 {
+                            if !told_waiting {
+                                ctx.push_log("Waiting for the machine to show up (on, in range, not connected to another phone)".into());
+                                told_waiting = true;
+                            }
+                            continue;
+                        }
+                    }
+                    crate::ble::Advert::Unsupported => {}
                 }
                 tries += 1;
                 ctx.push_log(format!("Reconnecting (round {tries})"));
