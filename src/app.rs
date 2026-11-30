@@ -37,6 +37,47 @@ const FLAP_MS: f64 = 20_000.0;
 /// A link that holds this long clears the flap count.
 const STABLE_MS: f64 = 60_000.0;
 
+/// The BLE log with a short header (time, machine, browser), to paste into a bug report.
+fn log_report(lines: &[String], machine: Option<String>) -> String {
+    let ua = web_sys::window().and_then(|w| w.navigator().user_agent().ok()).unwrap_or_default();
+    format!(
+        "pusun-web BLE log, copied {}\nMachine: {}\nBrowser: {ua}\n\n{}\n",
+        String::from(js_sys::Date::new_0().to_string()),
+        machine.as_deref().unwrap_or("not connected"),
+        lines.join("\n")
+    )
+}
+
+/// Copies text with the async Clipboard API. Returns false where it is missing or refused.
+async fn copy_text(text: &str) -> bool {
+    let Some(nav) = web_sys::window().map(|w| w.navigator()) else { return false };
+    let Ok(cb) = js_sys::Reflect::get(&nav, &"clipboard".into()) else { return false };
+    if cb.is_undefined() {
+        return false;
+    }
+    let Ok(f) = js_sys::Reflect::get(&cb, &"writeText".into()) else { return false };
+    let Some(f) = wasm_bindgen::JsCast::dyn_ref::<js_sys::Function>(&f) else { return false };
+    let Ok(p) = f.call1(&cb, &text.into()) else { return false };
+    wasm_bindgen_futures::JsFuture::from(js_sys::Promise::from(p)).await.is_ok()
+}
+
+/// Saves text as pusun-web-log-<time>.txt, the fallback when the clipboard is unavailable.
+fn download_text(text: &str) -> bool {
+    let parts = js_sys::Array::of1(&text.into());
+    let opts = web_sys::BlobPropertyBag::new();
+    opts.set_type("text/plain");
+    let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&parts, &opts) else { return false };
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else { return false };
+    let Some(a) = document().create_element("a").ok().and_then(|e| wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlAnchorElement>(e).ok()) else {
+        return false;
+    };
+    a.set_href(&url);
+    a.set_download(&format!("pusun-web-log-{}.txt", js_sys::Date::now() as u64));
+    a.click();
+    let _ = web_sys::Url::revoke_object_url(&url);
+    true
+}
+
 /// Sleeps `ms`, or less when `poke` is set (which it clears). Returns whether poked.
 async fn nap(poke: StoredValue<bool>, ms: u32) -> bool {
     let mut left = ms;
@@ -495,6 +536,8 @@ pub fn App() -> impl IntoView {
     let editing = RwSignal::new(1u8);
     let defaults = RwSignal::new(load_defaults());
     let notice = RwSignal::new(None::<String>);
+    // Feedback next to the Copy log button.
+    let log_copied = RwSignal::new(None::<&'static str>);
     let advanced = RwSignal::new(storage().and_then(|s| s.get_item(ADVANCED_KEY).ok().flatten()).as_deref() == Some("1"));
     let status = RwSignal::new(None::<(u8, u8)>);
 
@@ -1775,6 +1818,24 @@ pub fn App() -> impl IntoView {
 
         <details>
             <summary>{move || tr("BLE log")}</summary>
+            <p class="log-actions">
+                <button on:click=move |_| {
+                    let text = log_report(&ctx.log.get_untracked(), ctx.name.get_untracked());
+                    spawn_local(async move {
+                        let msg = if copy_text(&text).await {
+                            "Log copied"
+                        } else if download_text(&text) {
+                            "Clipboard unavailable; log downloaded as a file"
+                        } else {
+                            "Could not copy or download the log"
+                        };
+                        log_copied.set(Some(msg));
+                        TimeoutFuture::new(3_000).await;
+                        log_copied.set(None);
+                    });
+                }>{move || tr("Copy log")}</button>
+                <span class="hint">{move || log_copied.get().map(tr)}</span>
+            </p>
             <pre>{move || ctx.log.get().join("\n")}</pre>
         </details>
     }
