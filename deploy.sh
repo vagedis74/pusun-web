@@ -18,7 +18,8 @@ mkdir -p "$DEST"
 rsync -a --exclude=/index.html "$SRC" "$DEST"
 # --delete drops stale hashed .js/.wasm/.css files from earlier builds.
 # courses.json is not part of the build (it is a saved copy of Pusun's course
-# list that the Courses section falls back to), so keep it.
-rsync -a --delete --exclude=/courses.json "$SRC" "$DEST"
+# list that the Courses section falls back to), so keep it. Neither are the Android
+# app downloads (pusun-web-<version>.apk, from android/build.sh), published by hand.
+rsync -a --delete --exclude=/courses.json --exclude='/pusun-web-*.apk' "$SRC" "$DEST"
 
 echo "Deployed $(find "$DEST" -type f | wc -l) files to $DEST"
