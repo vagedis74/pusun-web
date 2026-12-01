@@ -238,6 +238,39 @@ Web Bluetooth gives a page no background service, so the app keeps the link up i
   `chrome://flags/#enable-web-bluetooth-new-permissions-backend` turned on; without it, a
   reload needs one tap on Connect machine.
 
+## Android app (`android/`)
+
+On Android, **use the app instead of Chrome.** Chrome opens a link to the machine in a way
+its Bluetooth module often does not survive: measured on a Pixel 8 (Android 17, Chrome 158,
+2026-12-01) at a strong −60 dBm, only about 1 in 10–15 Chrome connects gave a working link
+(the module ignores the first request, so notifications never start and every write hangs),
+and a reconnect could take minutes. Pusun's own app connected 7 of 7 times. The difference,
+from Android's Bluetooth log: Chrome requests an MTU of 517 and starts service discovery at
+once, while Pusun's app (FastBle) sends no MTU request (the machine asks for 247 itself)
+and waits 500 ms before discovery. A web page cannot change either.
+
+The app is a WebView showing https://pusun.kingconfig.com with a native Bluetooth bridge
+(`BleBridge.java`) that connects like Pusun's app and runs GATT operations one at a time.
+`native-ble.js` turns that bridge into `navigator.bluetooth` inside the app (in a normal
+browser it does nothing), so `src/ble.rs` is the same code in Chrome and in the app. On the
+same Pixel 8 and machine, the app connected on the first attempt 9 of 9 times: a page
+reload in 4–5 s, a forced reconnect in 6–7 s (Android keeps the old link up for about 4 s
+before the machine advertises again).
+
+- **Build:** `android/build.sh` (no Gradle; needs a JDK 17+ and the Android SDK with
+  `platforms;android-36` and `build-tools;36.0.0` in `~/Android/Sdk`). `android/build.sh
+  install` also installs it over adb. The signing key is created on the first build in
+  `~/.config/pusun-web/` and must be kept: an update has to be signed with the same key.
+- **Phone:** Android 13 or newer. The app asks for the Nearby devices permission (Bluetooth
+  scan and connect, never location). The device chooser is the app's own list; the machine
+  picked last is remembered, so it reconnects by itself after a restart.
+- **Only pusun-web may use the bridge:** calls from any other page (such as the Cloudflare
+  Access login) are refused.
+- The screen stays on while the app is open. WebView debugging is on, so Chrome DevTools
+  (`chrome://inspect`) can read the page over USB debugging.
+- **Not supported in the app:** downloading files from the page (drill export, log as a
+  file); use Chrome for those.
+
 ## Verified on hardware
 
 Tested with a `PT8…` machine (date code 260830, so Vary Speed uses mode `08`) from Chrome

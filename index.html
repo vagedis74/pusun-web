@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PT-9001 control</title>
     <link data-trunk rel="copy-dir" href="subs" />
+    <link data-trunk rel="copy-file" href="native-ble.js" />
+    <!-- Bluetooth for the Android app (android/); does nothing in a normal browser.
+         A classic script, so it runs before the app's module script. -->
+    <script src="native-ble.js"></script>
     <link data-trunk rel="css" href="style.css" />
     <link data-trunk rel="rust" data-wasm-opt="z" />
   </head>
