@@ -218,12 +218,16 @@ impl Timing {
 pub enum Stroke {
     Groundstroke,
     Forehand,
-    /// Not used by the library yet; there for drills that need to force it.
-    #[allow(dead_code)]
     Backhand,
     Volley,
     SwingVolley,
     Smash,
+    /// A drop shot after the bounce: played short, to bounce twice near the net.
+    Dropshot,
+    /// A volley played short and soft, to die near the net.
+    DropVolley,
+    /// A high lob, deep over the players at the net.
+    Lob,
 }
 
 /// What the animation shows for one ball: where it is hit, with which stroke, and where to.
@@ -240,7 +244,8 @@ struct Shot {
 /// they would land; the rest are played after the bounce, behind it. Forehand or backhand
 /// assumes right-handers: a player on the left half takes balls up to the middle on the
 /// forehand, a player on the right half takes the middle on the backhand. Every shot goes
-/// crosscourt, deep from the baseline and angled from the net.
+/// crosscourt, deep from the baseline and angled from the net; drop shots and drop volleys
+/// go short, lobs as deep as they can.
 fn shots(d: &Drill) -> Vec<Shot> {
     let who = receivers(d);
     d.balls
@@ -260,6 +265,9 @@ fn shots(d: &Drill) -> Vec<Shot> {
             });
             let (y, depth) = match kind {
                 Stroke::Volley => (2.5, -7.0),
+                Stroke::DropVolley => (2.5, -2.0),
+                Stroke::Dropshot => ((l.y + 2.5).min(12.5), -2.0),
+                Stroke::Lob => ((l.y + 2.5).min(12.5), -11.0),
                 Stroke::Smash | Stroke::SwingVolley => ((l.y - 2.0).max(2.0), -8.0),
                 _ => ((l.y + 2.5).min(12.5), -10.0),
             };
@@ -280,6 +288,9 @@ fn shots(d: &Drill) -> Vec<Shot> {
                 Stroke::Volley => ("Forehand volley", "Forehandvolley"),
                 Stroke::SwingVolley => ("Swing volley", "Swingvolley"),
                 Stroke::Smash => ("Smash", "Smash"),
+                Stroke::Dropshot => ("Drop shot", "Dropshot"),
+                Stroke::DropVolley => ("Drop volley", "Stopvolley"),
+                Stroke::Lob => ("Lob", "Lob"),
             };
             let side = if hit.x.abs() > 0.5 { hit.x.signum() } else if start.x.abs() > 0.5 { start.x.signum() } else { 1.0 };
             Shot { hit, name, target: at(-side * 3.0, depth) }
@@ -1010,6 +1021,346 @@ pub const LIBRARY: &[Drill<'static>] = &[
         ],
     },
     Drill {
+        key: "killattack5",
+        name: ("Kill and Attack 5", "Kill and Attack 5"),
+        description: (
+            "Kill and Attack with touch. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Each gets a deep ball (player 1 a backhand in the far left corner, player 2 a forehand in the far right corner), then a short ball: don't drive it, play a drop shot crosscourt that bounces twice inside the service box. The machine answers with a short backspin drop: sprint in and flick it crosscourt. Stay at the net for a volley and a drop volley each, then one smash 2–3 m from the net, and finally a high lob deep over your head: turn, run back and lob it back high and deep. 2.5 s between balls, then the drill starts again. Pass mark: 5 of 7 balls per player in the target.",
+            "Kill and Attack met gevoel. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Elk krijgt een diepe bal (speler 1 een backhand in de linkerhoek, speler 2 een forehand in de rechterhoek), dan een korte bal: niet hard slaan, maar een dropshot cross die twee keer stuit in het servicevak. De machine antwoordt met een korte bal met backspin: sprint naar voren en speel hem cross terug. Blijf aan het net voor elk een volley en een stopvolley, dan één smash 2 à 3 meter voor het net, en tot slot een hoge lob diep over je hoofd: draai, loop terug en speel een hoge, diepe lob terug. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: 5 van de 7 ballen per speler in het doel.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Backhand, Stroke::Dropshot, Stroke::Forehand, Stroke::Dropshot, Stroke::Groundstroke, Stroke::Groundstroke, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Smash, Stroke::Smash, Stroke::Lob, Stroke::Lob],
+        hit_depths: &[0.0, 9.9, 0.0, 9.9, 2.0, 2.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5, 12.0, 12.0],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(100),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(2, 1400, 0, 25, -5).kmh(45),
+            shaped(6, 1400, 0, 25, -5).kmh(45),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(23, 4000, 0, 25, 3).kmh(75),
+            shaped(27, 4000, 0, 25, 3).kmh(75),
+        ],
+    },
+    Drill {
+        key: "killattack6",
+        name: ("Kill and Attack 6", "Kill and Attack 6"),
+        description: (
+            "Lob and switch. Both start at the net, player 1 on the left and player 2 on the right. A volley and a smash each, then the machine lobs over player 1's head: player 2 crosses behind and runs it down with a high defensive lob, and player 1 switches to the right. Then a lob over player 2: player 1 runs it down and lobs, player 2 switches left. On your new side: attack a short ball with the forehand, follow it in with a swing volley from mid-court, play a drop volley and finish with a smash about 4 m from the net. Call \"switch\" on every lob. 2.5 s between balls, then the drill starts again. Pass mark: 8 of 10 switches called and made in time.",
+            "Lob en wissel. Beide beginnen aan het net, speler 1 links en speler 2 rechts. Elk een volley en een smash, dan lobt de machine over het hoofd van speler 1: speler 2 kruist erachter langs en haalt hem op met een hoge verdedigende lob, en speler 1 wisselt naar rechts. Dan een lob over speler 2: speler 1 haalt hem op met een lob, speler 2 wisselt naar links. Op je nieuwe kant: val een korte bal aan met de forehand, loop door voor een swingvolley vanaf het midden van de baan, speel een stopvolley en eindig met een smash op zo’n 4 meter van het net. Roep \"wissel\" bij elke lob. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: 8 van de 10 wissels op tijd geroepen en gemaakt.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 2.5), at(2.7, 2.5)],
+        receivers: &[0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::Lob, Stroke::Lob, Stroke::Forehand, Stroke::Forehand, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[1.0, 1.0, 2.5, 2.5, 12.0, 12.0, 9.9, 9.9, 4.0, 4.0, 1.0, 1.0, 4.0, 4.0],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(23, 4000, 0, 25, 3).kmh(75),
+            shaped(27, 4000, 0, 25, 3).kmh(75),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(20, 2500, 0, 25, -2).kmh(65),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattack7",
+        name: ("Kill and Attack 7", "Kill and Attack 7"),
+        description: (
+            "Touch and power. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Player 1 drives a forehand just left of the middle, then gets a short wide ball: drop shot. Player 2 the same with a backhand and a short wide ball on the right. Both follow the drop in for a swing volley from mid-court. Then the machine drops back on you: sprint, and lob over the imaginary net player, high and deep crosscourt. Finish at the net: a volley, a drop volley and a smash 2–3 m from the net each. 2.5 s between balls, then the drill starts again. Pass mark: both drop shots bounce twice inside the service box in 3 of 5 loops.",
+            "Gevoel en kracht. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Speler 1 slaat een forehand net links van het midden en krijgt dan een korte, wijde bal: dropshot. Speler 2 hetzelfde met een backhand en een korte, wijde bal rechts. Beiden lopen achter hun dropshot aan voor een swingvolley vanaf het midden van de baan. Dan speelt de machine een dropshot terug: sprint en lob over de denkbeeldige netspeler, hoog en diep cross. Eindig aan het net: elk een volley, een stopvolley en een smash 2 à 3 meter voor het net. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: in 3 van de 5 rondes stuiten beide dropshots twee keer in het servicevak.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Forehand, Stroke::Dropshot, Stroke::Backhand, Stroke::Dropshot, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::Lob, Stroke::Lob, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[0.0, 9.9, 0.0, 9.9, 4.0, 4.0, 2.0, 2.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(24, 900, 0, 25, 3).kmh(100),
+            shaped(15, 900, 0, 25, 3).kmh(90),
+            shaped(26, 900, 0, 25, 3).kmh(90),
+            shaped(21, 900, 0, 25, 3).kmh(90),
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(1, 1400, 0, 25, -5).kmh(45),
+            shaped(7, 1400, 0, 25, -5).kmh(45),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattack8",
+        name: ("Kill and Attack 8", "Kill and Attack 8"),
+        description: (
+            "Up and back: the machine pulls you in and pushes you back. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right, and the balls alternate between you. A short backspin drop: sprint in and flick it crosscourt. Then a high lob deep over your head: run back and lob it back. Another drop: this time answer with a drop shot. Another deep lob: drive it with the forehand (player 1) or backhand (player 2). Then attack a short ball, swing-volley from mid-court and smash 2–3 m from the net. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: no ball bounces twice before you reach it in 4 of 5 loops.",
+            "Op en neer: de machine trekt je naar voren en duwt je terug. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts, en de ballen gaan om en om. Een korte bal met backspin: sprint naar voren en speel hem cross. Dan een hoge lob diep over je hoofd: loop terug en lob terug. Weer een korte bal: nu antwoord je met een dropshot. Weer een diepe lob: sla hem met de forehand (speler 1) of backhand (speler 2). Dan een korte bal aanvallen, een swingvolley vanaf het midden van de baan en een smash 2 à 3 meter voor het net. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: in 4 van de 5 rondes stuit geen bal twee keer voordat je erbij bent.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Groundstroke, Stroke::Groundstroke, Stroke::Lob, Stroke::Lob, Stroke::Dropshot, Stroke::Dropshot, Stroke::Forehand, Stroke::Backhand, Stroke::Forehand, Stroke::Forehand, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[2.0, 2.0, 12.0, 12.0, 2.0, 2.0, 12.0, 12.0, 9.9, 9.9, 4.0, 4.0, 2.5, 2.5],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(2, 1400, 0, 25, -5).kmh(45),
+            shaped(6, 1400, 0, 25, -5).kmh(45),
+            shaped(23, 4000, 0, 25, 3).kmh(75),
+            shaped(27, 4000, 0, 25, 3).kmh(75),
+            shaped(3, 1400, 0, 25, -5).kmh(45),
+            shaped(5, 1400, 0, 25, -5).kmh(45),
+            shaped(24, 4000, 0, 25, 3).kmh(75),
+            shaped(26, 4000, 0, 25, 3).kmh(75),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattack9",
+        name: ("Kill and Attack 9", "Kill and Attack 9"),
+        description: (
+            "Net touch: a net war with soft hands. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Each attacks a short ball with the forehand and follows it in with a swing volley from mid-court. Then six volleys, alternating: a firm volley, a drop volley close in and a volley wide each. A smash 2–3 m from the net each, and then the machine lobs deep over you: run back and lob it back high. 2.5 s between balls, then the drill starts again. Pass mark: both drop volleys bounce twice before the service line in 3 of 5 loops.",
+            "Netgevoel: een netgevecht met zachte handen. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Elk valt een korte bal aan met de forehand en loopt door voor een swingvolley vanaf het midden van de baan. Dan zes volleys om en om: elk een stevige volley, een stopvolley dicht bij het net en een wijde volley. Elk een smash 2 à 3 meter voor het net, en dan lobt de machine diep over je heen: loop terug en lob hoog terug. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: in 3 van de 5 rondes stuiten beide stopvolleys twee keer vóór de servicelijn.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Forehand, Stroke::SwingVolley, Stroke::Forehand, Stroke::SwingVolley, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::Lob, Stroke::Lob],
+        hit_depths: &[9.9, 4.0, 9.9, 4.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5, 12.0, 12.0],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(20, 900, 0, 25, 3).kmh(90),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(22, 4000, 0, 25, 3).kmh(75),
+            shaped(28, 4000, 0, 25, 3).kmh(75),
+        ],
+    },
+    Drill {
+        key: "killattack10",
+        name: ("Kill and Attack 10", "Kill and Attack 10"),
+        description: (
+            "Short and deep from the baseline, then the kill. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right, and the balls alternate between you. A deep ball in your corner, then a short wide ball: drop shot crosscourt. The machine drops back: sprint in and lob over the net player. Back to the baseline for a deep forehand (player 1) or backhand (player 2), then attack a short ball, volley and smash 2–3 m from the net. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: 5 of 7 balls per player in the target, every lob over 3 m high.",
+            "Kort en diep vanaf de achterlijn, dan afmaken. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts, en de ballen gaan om en om. Een diepe bal in je hoek, dan een korte, wijde bal: dropshot cross. De machine speelt kort terug: sprint naar voren en lob over de netspeler. Terug naar de achterlijn voor een diepe forehand (speler 1) of backhand (speler 2), dan een korte bal aanvallen, een volley en een smash 2 à 3 meter voor het net. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: 5 van de 7 ballen per speler in het doel, elke lob hoger dan 3 meter.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Backhand, Stroke::Forehand, Stroke::Dropshot, Stroke::Dropshot, Stroke::Lob, Stroke::Lob, Stroke::Forehand, Stroke::Backhand, Stroke::Forehand, Stroke::Forehand, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[0.0, 0.0, 9.9, 9.9, 2.0, 2.0, 0.0, 0.0, 9.9, 9.9, 1.0, 1.0, 2.5, 2.5],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(90),
+            shaped(15, 900, 0, 25, 3).kmh(90),
+            shaped(21, 900, 0, 25, 3).kmh(90),
+            shaped(1, 1400, 0, 25, -5).kmh(45),
+            shaped(7, 1400, 0, 25, -5).kmh(45),
+            shaped(24, 900, 0, 25, 3).kmh(100),
+            shaped(26, 900, 0, 25, 3).kmh(100),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattack11",
+        name: ("Kill and Attack 11", "Kill and Attack 11"),
+        description: (
+            "Lob wall: overheads and defence. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right, and the balls alternate between you. Attack a short ball, volley, then two smashes each: one 2–3 m from the net and a deeper one about 4 m out. Then the machine lobs high over you: run back and lob it back high and deep. Sprint all the way in for a short drop: answer with a drop shot, and finish with a drop volley at the net. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: 3 of 4 smashes per loop put away into the open court.",
+            "Lobmuur: smashes en verdedigen. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts, en de ballen gaan om en om. Val een korte bal aan, een volley, dan elk twee smashes: één 2 à 3 meter voor het net en een diepere op zo’n 4 meter. Dan lobt de machine hoog over je heen: loop terug en lob hoog en diep terug. Sprint helemaal naar voren voor een korte bal: antwoord met een dropshot, en eindig met een stopvolley aan het net. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: 3 van de 4 smashes per ronde winnend in het open veld.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Forehand, Stroke::Forehand, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Lob, Stroke::Lob, Stroke::Dropshot, Stroke::Dropshot, Stroke::DropVolley, Stroke::DropVolley],
+        hit_depths: &[9.9, 9.9, 1.0, 1.0, 2.5, 2.5, 4.0, 4.0, 12.0, 12.0, 2.0, 2.0, 1.0, 1.0],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+            shaped(20, 2500, 0, 25, -2).kmh(65),
+            shaped(23, 4000, 0, 25, 3).kmh(75),
+            shaped(27, 4000, 0, 25, 3).kmh(75),
+            shaped(2, 1400, 0, 25, -5).kmh(45),
+            shaped(6, 1400, 0, 25, -5).kmh(45),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+        ],
+    },
+    Drill {
+        key: "killattack12",
+        name: ("Kill and Attack 12", "Kill and Attack 12"),
+        description: (
+            "Kill and Attack in blocks, with a drop at every stage. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Player 1 gets three in a row: a backhand in the far left corner, a forehand just left of the middle and a short ball: drop shot, not a drive. Then player 2 the same on the right. Then two each: sprint in for a short backspin drop and flick it, then a drop volley. One smash each 2–3 m from the net, and a deep lob over your head to run down and lob back. 2.5 s between balls, then the drill starts again. Pass mark: 5 of 7 balls per player in the target.",
+            "Kill and Attack in blokken, met bij elke fase een dropshot. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Speler 1 krijgt er drie achter elkaar: een backhand in de linkerhoek, een forehand net links van het midden en een korte bal: dropshot, niet hard slaan. Dan speler 2 hetzelfde rechts. Dan elk twee: sprint naar voren voor een korte bal met backspin en speel hem cross, dan een stopvolley. Elk één smash 2 à 3 meter voor het net, en een diepe lob over je hoofd om op te halen en terug te lobben. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: 5 van de 7 ballen per speler in het doel.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Backhand, Stroke::Forehand, Stroke::Dropshot, Stroke::Backhand, Stroke::Forehand, Stroke::Dropshot, Stroke::Groundstroke, Stroke::DropVolley, Stroke::Groundstroke, Stroke::DropVolley, Stroke::Smash, Stroke::Smash, Stroke::Lob, Stroke::Lob],
+        hit_depths: &[0.0, 0.0, 9.9, 0.0, 0.0, 9.9, 2.0, 1.0, 2.0, 1.0, 2.5, 2.5, 12.0, 12.0],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(24, 900, 0, 25, 3).kmh(100),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(26, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(100),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(2, 1400, 0, 25, -5).kmh(45),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1400, 0, 25, -5).kmh(45),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(23, 4000, 0, 25, 3).kmh(75),
+            shaped(27, 4000, 0, 25, 3).kmh(75),
+        ],
+    },
+    Drill {
+        key: "killattack13",
+        name: ("Kill and Attack 13", "Kill and Attack 13"),
+        description: (
+            "Middle mayhem: every early ball comes down the middle and you take it in turns, so call it loud. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. A deep middle ball each (forehand for player 1, backhand for player 2), then a short middle ball: player 1 drops it, player 2 attacks it with the backhand. A swing volley each from the middle of the court, then a short middle drop: sprint and lob it. Finish at the net: a volley, a drop volley and a smash 2–3 m from the net each. 2.5 s between balls, then the drill starts again. Pass mark: every middle ball called (\"mine\") before it crosses the net.",
+            "Chaos door het midden: elke vroege bal komt door het midden en jullie nemen hem om de beurt, dus roep hard. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Elk een diepe middenbal (forehand voor speler 1, backhand voor speler 2), dan een korte middenbal: speler 1 speelt een dropshot, speler 2 valt aan met de backhand. Elk een swingvolley vanaf het midden van de baan, dan een korte middenbal met backspin: sprint en lob. Eindig aan het net: elk een volley, een stopvolley en een smash 2 à 3 meter voor het net. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: elke middenbal wordt geroepen (\"mijn\") voordat hij over het net is.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Forehand, Stroke::Backhand, Stroke::Dropshot, Stroke::Backhand, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::Lob, Stroke::Lob, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[0.0, 0.0, 9.9, 9.9, 4.0, 4.0, 2.0, 2.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(25, 900, 0, 25, 3).kmh(100),
+            shaped(25, 900, 0, 25, 3).kmh(100),
+            shaped(18, 900, 0, 25, 3).kmh(90),
+            shaped(18, 900, 0, 25, 3).kmh(90),
+            shaped(11, 1300, 0, 25, 2).kmh(80),
+            shaped(11, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1400, 0, 25, -5).kmh(45),
+            shaped(4, 1400, 0, 25, -5).kmh(45),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattack14",
+        name: ("Kill and Attack 14", "Kill and Attack 14"),
+        description: (
+            "Full court: every stroke in one loop, and the two players never do the same thing at the same time. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right, and the balls alternate between you. Player 1: backhand, attack a short ball, swing volley, drop volley, run back for a lob over the head and lob it back, sprint in for a drop and drop it back, smash. Player 2: forehand, drop shot off a short ball, chase a drop and lob it, volley, swing volley, drop volley, smash. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: 5 of 7 balls per player in the target.",
+            "Hele baan: elke slag in één ronde, en de spelers doen nooit tegelijk hetzelfde. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts, en de ballen gaan om en om. Speler 1: backhand, een korte bal aanvallen, swingvolley, stopvolley, terug voor een lob over je hoofd en terug lobben, sprint naar voren voor een korte bal en speel een dropshot terug, smash. Speler 2: forehand, dropshot van een korte bal, een korte bal ophalen en lobben, volley, swingvolley, stopvolley, smash. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: 5 van de 7 ballen per speler in het doel.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Backhand, Stroke::Forehand, Stroke::Forehand, Stroke::Dropshot, Stroke::SwingVolley, Stroke::Lob, Stroke::DropVolley, Stroke::Volley, Stroke::Lob, Stroke::SwingVolley, Stroke::Dropshot, Stroke::DropVolley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[0.0, 0.0, 9.9, 9.9, 4.0, 2.0, 1.0, 1.0, 12.0, 4.0, 2.0, 1.0, 2.5, 2.5],
+        // Kill and Attack's settings per stroke type, plus drop feeds (45 km/h at 1400
+        // with backspin 5) and deep lobs (75 km/h at 4000 with topspin 3).
+        balls: &[
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(90),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1400, 0, 25, -5).kmh(45),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(23, 4000, 0, 25, 3).kmh(75),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1400, 0, 25, -5).kmh(45),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
         key: "lobswitch",
         name: ("Lob and switch", "Lob en wissel"),
         description: (
@@ -1164,8 +1515,33 @@ mod tests {
                 assert_eq!(got, mix, "{key}: player {}", player + 1);
             }
         }
-        for other in LIBRARY.iter().filter(|o| !own.iter().any(|(k, ..)| *k == o.key)) {
+        for other in LIBRARY.iter().filter(|o| !o.key.starts_with("killattack")) {
             assert!(other.params_at(NORMAL).iter().all(|(_, p)| p.speed == DRILL_KMH + 30), "{}", other.key);
+        }
+    }
+
+    /// Kill and Attack 5 to 14: Kill and Attack's speeds plus drop and lob feeds, 2.5 s apart,
+    /// 7 balls per player with every stroke listed, and every player plays at least one drop
+    /// (drop shot or drop volley) and one lob.
+    #[test]
+    fn drop_and_lob_variants() {
+        let variants: Vec<_> = LIBRARY
+            .iter()
+            .filter(|d| d.key.strip_prefix("killattack").and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| n >= 5))
+            .collect();
+        assert_eq!(variants.len(), 10);
+        for d in variants {
+            assert!(d.doubles && d.balls.len() == 14, "{}", d.key);
+            assert_eq!((d.receivers.len(), d.strokes.len(), d.hit_depths.len()), (14, 14, 14), "{}", d.key);
+            for (_, p) in d.params_at(NORMAL) {
+                assert!([65, 75, 80, 90, 100, 45].contains(&(p.speed - 30)) && p.interval == 25, "{}", d.key);
+            }
+            for player in 0..2 {
+                let mine: Vec<Stroke> = (0..14).filter(|&j| d.receivers[j] == player).map(|j| d.strokes[j]).collect();
+                assert_eq!(mine.len(), 7, "{}: player {}", d.key, player + 1);
+                assert!(mine.iter().any(|s| matches!(s, Stroke::Dropshot | Stroke::DropVolley)), "{}: player {} drop", d.key, player + 1);
+                assert!(mine.contains(&Stroke::Lob), "{}: player {} lob", d.key, player + 1);
+            }
         }
     }
 
