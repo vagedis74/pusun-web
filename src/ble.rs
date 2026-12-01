@@ -41,14 +41,17 @@ fn js_err(e: JsValue) -> String {
 /// Connect attempts when the user connects; automatic reconnects use fewer, because
 /// their own loop tries again anyway and a long round delays noticing the machine.
 pub const CONNECT_ATTEMPTS: u32 = 3;
-pub const RECONNECT_ATTEMPTS: u32 = 2;
+pub const RECONNECT_ATTEMPTS: u32 = 8;
+/// Pause between connect attempts.
+const RETRY_GAP_MS: u32 = 1_500;
 const CONNECT_TIMEOUT_MS: u32 = 15_000;
 /// Signal strength (dBm) below which the log warns that the phone is far from the machine.
 pub const WEAK_RSSI: i32 = -85;
 /// Below this (dBm) a reconnect does not connect at all: such a link tends to drop again
 /// within seconds, so connecting only makes it flap. The PC measured −97 dBm at the edge.
 pub const MIN_CONNECT_RSSI: i32 = -88;
-const NOTIFY_TIMEOUT_MS: u32 = 4_000;
+/// Starting notifications takes well under a second on a healthy link.
+const NOTIFY_TIMEOUT_MS: u32 = 3_000;
 /// A write that has not settled by then is reported as failed instead of blocking
 /// every later write (they are serialized).
 const WRITE_TIMEOUT_MS: u32 = 3_000;
@@ -161,37 +164,6 @@ impl Machine {
             uuids.write_service, uuids.notify_service
         ));
 
-        // Android often fails the first GATT connection right after the chooser closes
-        // (status 133), and a connect can hang without ever settling, so retry with a timeout.
-        let mut last_err = String::new();
-        let mut chars = None;
-        let attempts = attempts.max(1);
-        for attempt in 1..=attempts {
-            log(format!("Connecting (attempt {attempt}/{attempts})"));
-            let timeout = TimeoutFuture::new(CONNECT_TIMEOUT_MS).map(|_| Err(format!("timed out after {} s", CONNECT_TIMEOUT_MS / 1000)));
-            let result = futures::select! {
-                r = open_gatt(&device, &uuids, &log).fuse() => r,
-                r = timeout.fuse() => r,
-            };
-            match result {
-                Ok(c) => {
-                    chars = Some(c);
-                    break;
-                }
-                Err(e) => {
-                    log(format!("Attempt {attempt} failed: {e}"));
-                    last_err = e;
-                    if let Some(s) = device.gatt() {
-                        s.disconnect();
-                    }
-                    if attempt < attempts {
-                        TimeoutFuture::new(1000).await;
-                    }
-                }
-            }
-        }
-        let (write, notify) = chars.ok_or_else(|| format!("Could not connect to {name}: {last_err}"))?;
-
         let on_notify = Closure::<dyn FnMut(web_sys::Event)>::new(move |e: web_sys::Event| {
             let Some(c) = e.target().and_then(|t| t.dyn_into::<BluetoothRemoteGattCharacteristic>().ok()) else {
                 return;
@@ -201,26 +173,65 @@ impl Machine {
                 on_notify(Uint8Array::new_with_byte_offset_and_length(&v.buffer(), v.byte_offset() as u32, v.byte_length() as u32).to_vec());
             }
         });
-        notify.set_oncharacteristicvaluechanged(Some(on_notify.as_ref().unchecked_ref()));
-        log("Starting notifications".into());
-        // On Android, Chrome can wait forever for the machine to confirm the notification
-        // subscription. Commands do not depend on it (only battery and fault reports do),
-        // so stop waiting after a few seconds and keep the connection.
-        let started = JsFuture::from(notify.start_notifications()).map(|r| match r {
-            Ok(_) => (true, "Notifications on".to_string()),
-            Err(e) => (false, format!("Notifications failed: {}; battery and fault reports unavailable", js_err(e))),
-        });
-        let timeout = TimeoutFuture::new(NOTIFY_TIMEOUT_MS).map(|_| {
-            (false, format!(
-                "No reply when starting notifications after {} s; continuing without battery and fault reports",
-                NOTIFY_TIMEOUT_MS / 1000
-            ))
-        });
-        let (notifications, line) = futures::select! {
-            l = started.fuse() => l,
-            l = timeout.fuse() => l,
-        };
-        log(line);
+
+        // Android often fails the first GATT connection right after the chooser closes
+        // (status 133), and a connect can hang without ever settling, so retry with a timeout.
+        // The machine's Bluetooth module also often ignores the first request after a
+        // connect (seen on a Pixel 8, 2026-12-01): starting notifications then never
+        // settles, and every later operation on that link, writes included, hangs too.
+        // A healthy link starts notifications in well under a second, so a hang there
+        // fails the attempt: disconnect and connect again, which usually gets a good link.
+        // Only the last attempt keeps a link without notifications.
+        let mut last_err = String::new();
+        let mut link = None;
+        let attempts = attempts.max(1);
+        for attempt in 1..=attempts {
+            log(format!("Connecting (attempt {attempt}/{attempts})"));
+            let timeout = TimeoutFuture::new(CONNECT_TIMEOUT_MS).map(|_| Err(format!("timed out after {} s", CONNECT_TIMEOUT_MS / 1000)));
+            let result = futures::select! {
+                r = open_gatt(&device, &uuids, &log).fuse() => r,
+                r = timeout.fuse() => r,
+            };
+            let err = match result {
+                Ok((write, notify)) => {
+                    notify.set_oncharacteristicvaluechanged(Some(on_notify.as_ref().unchecked_ref()));
+                    log("Starting notifications".into());
+                    let started = JsFuture::from(notify.start_notifications()).map(|r| r.map(|_| ()).map_err(js_err));
+                    let timeout = TimeoutFuture::new(NOTIFY_TIMEOUT_MS)
+                        .map(|_| Err(format!("no reply after {} s", NOTIFY_TIMEOUT_MS / 1000)));
+                    let r = futures::select! {
+                        r = started.fuse() => r,
+                        r = timeout.fuse() => r,
+                    };
+                    match r {
+                        Ok(()) => {
+                            log("Notifications on".into());
+                            link = Some((write, notify, true));
+                            break;
+                        }
+                        Err(e) if attempt == attempts => {
+                            log(format!("Notifications failed ({e}); continuing without battery and fault reports"));
+                            link = Some((write, notify, false));
+                            break;
+                        }
+                        Err(e) => {
+                            notify.set_oncharacteristicvaluechanged(None);
+                            format!("notifications did not start ({e}), so this link would not work")
+                        }
+                    }
+                }
+                Err(e) => e,
+            };
+            log(format!("Attempt {attempt} failed: {err}"));
+            last_err = err;
+            if let Some(s) = device.gatt() {
+                s.disconnect();
+            }
+            if attempt < attempts {
+                TimeoutFuture::new(RETRY_GAP_MS).await;
+            }
+        }
+        let (write, notify, notifications) = link.ok_or_else(|| format!("Could not connect to {name}: {last_err}"))?;
 
         // Prefer writes without response: some machines never confirm a write with
         // response on Android, which used to leave every later command waiting.

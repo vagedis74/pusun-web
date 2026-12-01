@@ -614,7 +614,7 @@ pub fn App() -> impl IntoView {
             if lasted < FLAP_MS {
                 flaps.set_value(flaps.get_value() + 1);
                 ctx.push_log(format!(
-                    "The link lasted only {:.0} s ({} short links in a row): the phone is probably at the edge of range",
+                    "The link lasted only {:.0} s ({} short links in a row); waiting longer before each reconnect",
                     lasted / 1000.0,
                     flaps.get_value()
                 ));
@@ -689,10 +689,13 @@ pub fn App() -> impl IntoView {
                 answers.set_value(false);
                 probe.set_value(None);
                 missed.set_value(0);
+                let m_notifications = m.notifications;
                 ctx.machine.set_value(Some(m));
                 ctx.name.set(Some(name));
                 let since = js_sys::Date::now();
-                link_since.set_value(Some(since));
+                // Only a link that worked (notifications on) can flap; one that never got
+                // going was already retried inside the connect.
+                link_since.set_value(m_notifications.then_some(since));
                 // Clear the flap count once this link has held for a while.
                 spawn_local(async move {
                     TimeoutFuture::new(STABLE_MS as u32).await;

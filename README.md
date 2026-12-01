@@ -188,20 +188,31 @@ Web Bluetooth gives a page no background service, so the app keeps the link up i
   asleep), the app connects to the same machine again without the device chooser, with pauses
   of 0.5 s growing to 8 s (30 s while the page is hidden), until it is back or Disconnect or
   Cancel is pressed. The court table and settings are sent again after every connect.
-  A reconnect round makes 2 connect attempts (a manual connect 3), so a round that cannot
-  reach the machine ends sooner.
+- **Retries a link that never got going.** The machine's Bluetooth module often ignores the
+  first request after a connect (seen on a Pixel 8 with Chrome 158, 2026-12-01, at a strong
+  −60 dBm): starting notifications then never settles, and every later operation on that link,
+  writes included, hangs too. A healthy link starts notifications in well under a second, so a
+  connect attempt whose notifications have not started after 3 s is dropped and tried again
+  1.5 s later. A reconnect round makes up to 8 attempts (a manual connect 3); a later attempt
+  usually gets a working link, often on the same underlying Bluetooth link, which Android
+  keeps up for a while after Chrome disconnects. Only the last attempt keeps a link without
+  notifications.
 - **Waits for the machine to advertise.** Where Chrome has
   `BluetoothDevice.watchAdvertisements()`, a reconnect first listens for the machine (8 s
   windows, 30 s while hidden) and connects the moment it is heard, instead of blind connects
   that can each hang for seconds while it is off or out of range. The log shows the signal
   strength and warns below −85 dBm; below −88 dBm it does not connect at all and waits for a
-  stronger signal, because such a link drops again within seconds. It still connects blindly when the page is shown again,
-  Bluetooth comes back, or every fourth silent window. On Chrome for Android this may need
+  stronger signal, because such a link drops again within seconds. It still connects blindly
+  when the page is shown again, Bluetooth comes back, or every fourth silent window. On Chrome for Android this may need
   `chrome://flags/#enable-experimental-web-platform-features`; without it reconnects work as
   before. A machine connected to another phone or PC does not advertise and is not found.
-- **Backs off when the link flaps.** A link that drops within 20 s of connecting counts as a
-  flap (the log says the phone is probably at the edge of range); each flap in a row makes the
-  next reconnect wait longer (2, 4, 8, 16, then 30 s). A link that holds 60 s clears the count.
+  After a page reload Chrome refuses to connect to a remembered machine until it has heard it
+  advertise ("Bluetooth Device is no longer in range"), so this step is also what makes
+  reconnecting after a reload work.
+- **Backs off when the link flaps.** A working link (notifications on) that drops within 20 s
+  of connecting counts as a flap; each flap in a row makes the next reconnect wait longer
+  (2, 4, 8, 16, then 30 s). A link that holds 60 s clears the count. Attempts that never got
+  going are retried inside the connect and do not count.
 - **Commands wait for the link.** A command given while the link is down, or one that fails,
   is queued and sent once the link is back, if that is within 15 s. Older commands are dropped,
   so a drill never starts long after it was asked for. Stop clears the queue. A drill that
