@@ -882,6 +882,50 @@ pub const LIBRARY: &[Drill<'static>] = &[
         ],
     },
     Drill {
+        key: "killattack2",
+        name: ("Kill and Attack 2", "Kill and Attack 2"),
+        description: (
+            "A variant of Kill and Attack: each player gets 2 forehands, 1 backhand, 2 swing volleys and 2 smashes. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Player 1: a forehand through the middle, a backhand in the far left corner and a short ball to attack with the forehand. Player 2: a forehand in the far right corner, a backhand 1 m right of the middle and a short ball to attack with the forehand. Then both move in for two swing volleys each, 2 m from the net, and finish with two smashes each, 2–3 m from the net. 2.5 s between balls, then the drill starts again.",
+            "Een variant van Kill and Attack: elke speler krijgt 2 forehands, 1 backhand, 2 swingvolleys en 2 smashes. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Speler 1: een forehand door het midden, een backhand in de linkerhoek en een korte bal om met de forehand aan te vallen. Speler 2: een forehand in de rechterhoek, een backhand 1 meter rechts van het midden en een korte bal om met de forehand aan te vallen. Dan lopen beiden in voor elk twee swingvolleys, 2 meter voor het net, en tot slot elk twee smashes, 2 à 3 meter voor het net. 2,5 s tussen de ballen, daarna begint de oefening opnieuw.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        // 1 m behind the baseline.
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
+        strokes: &[
+            Stroke::Forehand, Stroke::Backhand, Stroke::Forehand,
+            Stroke::Forehand, Stroke::Backhand, Stroke::Forehand,
+            Stroke::SwingVolley, Stroke::SwingVolley,
+            Stroke::SwingVolley, Stroke::SwingVolley,
+            Stroke::Smash, Stroke::Smash,
+            Stroke::Smash, Stroke::Smash,
+        ],
+        hit_depths: &[0.0, 0.0, 9.9, 0.0, 0.0, 9.9, 2.0, 2.0, 2.0, 2.0, 2.5, 2.5, 2.5, 2.5],
+        // Kill and Attack's settings per stroke: groundstrokes 90/100 km/h at height 900 with
+        // topspin 3, swing volleys 80 km/h at 1300 with topspin 2, smashes 65 km/h at 2500
+        // with backspin 2. Each smash pair uses two spots, as the machine cannot pick a
+        // random one.
+        balls: &[
+            shaped(25, 900, 0, 25, 3).kmh(100),
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(100),
+            shaped(26, 900, 0, 25, 3).kmh(90),
+            shaped(20, 900, 0, 25, 3).kmh(90),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(10, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(12, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
         key: "lobswitch",
         name: ("Lob and switch", "Lob en wissel"),
         description: (
@@ -1012,16 +1056,31 @@ mod tests {
         }
     }
 
-    /// Kill and Attack plays its own speeds (machine value = km/h + 30); the rest stay at
-    /// DRILL_KMH.
+    /// The Kill and Attack drills play their own speeds (machine value = km/h + 30); the
+    /// rest stay at DRILL_KMH.
     #[test]
     fn own_speeds_are_kept() {
-        let d = LIBRARY.iter().find(|d| d.key == "killattack").unwrap();
-        assert_eq!(d.balls.len(), 14);
-        let speeds: Vec<u8> = d.params_at(NORMAL).iter().map(|(_, p)| p.speed - 30).collect();
-        assert_eq!(speeds, [90, 100, 90, 90, 100, 90, 80, 80, 80, 80, 80, 80, 65, 65]);
-        assert!(d.params_at(NORMAL).iter().all(|(_, p)| p.interval == 25));
-        for other in LIBRARY.iter().filter(|o| o.key != "killattack") {
+        let own: [(&str, [u8; 14]); 2] = [
+            ("killattack", [90, 100, 90, 90, 100, 90, 80, 80, 80, 80, 80, 80, 65, 65]),
+            ("killattack2", [100, 90, 90, 100, 90, 90, 80, 80, 80, 80, 65, 65, 65, 65]),
+        ];
+        for (key, want) in own {
+            let d = LIBRARY.iter().find(|d| d.key == key).unwrap();
+            let speeds: Vec<u8> = d.params_at(NORMAL).iter().map(|(_, p)| p.speed - 30).collect();
+            assert_eq!(speeds, want, "{key}");
+            assert!(d.params_at(NORMAL).iter().all(|(_, p)| p.interval == 25), "{key}");
+        }
+        // Kill and Attack 2: per player 2 forehands, 1 backhand, 2 swing volleys, 2 smashes.
+        let d = LIBRARY.iter().find(|d| d.key == "killattack2").unwrap();
+        for player in 0..2 {
+            let count = |s: Stroke| (0..d.balls.len()).filter(|&j| d.receivers[j] == player && d.strokes[j] == s).count();
+            assert_eq!(
+                [count(Stroke::Forehand), count(Stroke::Backhand), count(Stroke::SwingVolley), count(Stroke::Smash)],
+                [2, 1, 2, 2],
+                "player {}", player + 1
+            );
+        }
+        for other in LIBRARY.iter().filter(|o| !own.iter().any(|(k, _)| *k == o.key)) {
             assert!(other.params_at(NORMAL).iter().all(|(_, p)| p.speed == DRILL_KMH + 30), "{}", other.key);
         }
     }
