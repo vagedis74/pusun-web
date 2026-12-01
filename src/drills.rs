@@ -1361,6 +1361,181 @@ pub const LIBRARY: &[Drill<'static>] = &[
         ],
     },
     Drill {
+        key: "killattacknet1",
+        name: ("Kill and Attack Net 1", "Kill and Attack Net 1"),
+        description: (
+            "Close in: volleys and smashes only, from the service line to the net. Both start on the service line, player 1 on the left and player 2 on the right. Player 1 gets four in a row: a low skidding ball at the feet (volley it deep, don't half-volley), then a volley close in, a volley wide and a drop volley. Then player 2 the same on the right. Both take a middle ball in turn (call it), then a smash each 2–3 m from the net and a deeper smash about 4 m out. 2.5 s between balls, then the drill starts again. Pass mark: 10 of 14 balls in the target; the low volley lands past the service line.",
+            "Sluit aan: alleen volleys en smashes, van de servicelijn naar het net. Beide beginnen op de servicelijn, speler 1 links en speler 2 rechts. Speler 1 krijgt er vier achter elkaar: een lage, glijdende bal aan je voeten (diep volleren, geen halfvolley), dan een volley dicht bij het net, een wijde volley en een stopvolley. Dan speler 2 hetzelfde rechts. Beiden nemen om de beurt een middenbal (roepen), dan elk een smash 2 à 3 meter voor het net en een diepere smash op zo’n 4 meter. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: 10 van de 14 ballen in het doel; de lage volley landt voorbij de servicelijn.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 6.0), at(2.7, 6.0)],
+        receivers: &[0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[4.5, 1.0, 1.0, 1.0, 4.5, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5, 4.0, 4.0],
+        // Volleys and smashes only, at Kill and Attack's settings, plus reflex volleys
+        // (95 km/h at 1300 with topspin 2) and low balls at the feet (70 km/h at 1000 with
+        // backspin 3).
+        balls: &[
+            shaped(9, 1000, 0, 25, -3).kmh(70),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(13, 1000, 0, 25, -3).kmh(70),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(10, 2500, 0, 25, -2).kmh(65),
+            shaped(12, 2500, 0, 25, -2).kmh(65),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+            shaped(20, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattacknet2",
+        name: ("Kill and Attack Net 2", "Kill and Attack Net 2"),
+        description: (
+            "Volley ping-pong: both at the net and the balls alternate on every ball, so there's no rest. Player 1 on the left and player 2 on the right. A volley each, then a fast reflex volley at 95 km/h (short backswing, block it), a drop volley wide and a middle ball each. Then two smashes each: a deeper one about 4 m from the net and one 2–3 m from the net. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: 4 of 5 reflex volleys back over the net and deep.",
+            "Volley-pingpong: beide aan het net en de ballen gaan om en om, dus geen rust. Speler 1 links en speler 2 rechts. Elk een volley, dan een snelle reflexvolley van 95 km/u (korte backswing, blokken), een wijde stopvolley en een middenbal. Dan elk twee smashes: een diepere op zo’n 4 meter van het net en één 2 à 3 meter voor het net. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: 4 van de 5 reflexvolleys diep terug over het net.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 2.5), at(2.7, 2.5)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.0, 4.0, 2.5, 2.5, 2.5, 2.5],
+        // Volleys and smashes only, at Kill and Attack's settings, plus reflex volleys
+        // (95 km/h at 1300 with topspin 2) and low balls at the feet (70 km/h at 1000 with
+        // backspin 3).
+        balls: &[
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(95),
+            shaped(6, 1300, 0, 25, 2).kmh(95),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+            shaped(20, 2500, 0, 25, -2).kmh(65),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(10, 2500, 0, 25, -2).kmh(65),
+            shaped(12, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattacknet3",
+        name: ("Kill and Attack Net 3", "Kill and Attack Net 3"),
+        description: (
+            "Swing-volley storm. Both start 2 m behind the service line, player 1 on the left and player 2 on the right, and the balls alternate between you. Three swing volleys each from mid-court (one in your half, one wide, one through the middle: call it), each one a step closer. Then at the net a volley and a drop volley each, a smash 2–3 m from the net and a deeper smash about 4 m out. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: 4 of 6 swing volleys land past the service line.",
+            "Swingvolley-storm. Beide beginnen 2 meter achter de servicelijn, speler 1 links en speler 2 rechts, en de ballen gaan om en om. Elk drie swingvolleys vanaf het midden van de baan (één in je eigen helft, één wijd, één door het midden: roepen), elke keer een stap dichterbij. Dan aan het net elk een volley en een stopvolley, een smash 2 à 3 meter voor het net en een diepere smash op zo’n 4 meter. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: 4 van de 6 swingvolleys landen voorbij de servicelijn.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 7.5), at(2.7, 7.5)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::SwingVolley, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::SwingVolley, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5, 4.0, 4.0],
+        // Volleys and smashes only, at Kill and Attack's settings, plus reflex volleys
+        // (95 km/h at 1300 with topspin 2) and low balls at the feet (70 km/h at 1000 with
+        // backspin 3).
+        balls: &[
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(8, 1300, 0, 25, 2).kmh(80),
+            shaped(14, 1300, 0, 25, 2).kmh(80),
+            shaped(11, 1300, 0, 25, 2).kmh(80),
+            shaped(11, 1300, 0, 25, 2).kmh(80),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+            shaped(20, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattacknet4",
+        name: ("Kill and Attack Net 4", "Kill and Attack Net 4"),
+        description: (
+            "Overhead and switch: smashes with a doubles switch. Both start at the net, player 1 on the left and player 2 on the right. A volley each, then the machine lobs over player 1: player 2 crosses behind and smashes it, player 1 switches right. Then a lob over player 2: player 1 smashes, and you've both switched. On your new side a volley, a drop volley and a deeper smash about 4 m out each, then two more lobs to switch back with a smash each. Finish with a middle volley each (call it). Call \"switch\" on every lob. 2.5 s between balls, then the drill starts again. Pass mark: 8 of 10 switches called and made in time.",
+            "Smash en wissel: smashes met een dubbelwissel. Beide beginnen aan het net, speler 1 links en speler 2 rechts. Elk een volley, dan lobt de machine over speler 1: speler 2 kruist erachter langs en smasht, speler 1 wisselt naar rechts. Dan een lob over speler 2: speler 1 smasht, en jullie hebben allebei gewisseld. Op je nieuwe kant elk een volley, een stopvolley en een diepere smash op zo’n 4 meter, dan nog twee lobs om terug te wisselen met elk een smash. Eindig met elk een middenvolley (roepen). Roep \"wissel\" bij elke lob. 2,5 s tussen de ballen, daarna begint de oefening opnieuw. Norm: 8 van de 10 wissels op tijd geroepen en gemaakt.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 2.5), at(2.7, 2.5)],
+        receivers: &[0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::Volley, Stroke::Volley, Stroke::DropVolley, Stroke::DropVolley, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Smash, Stroke::Volley, Stroke::Volley],
+        hit_depths: &[1.0, 1.0, 2.5, 2.5, 1.0, 1.0, 1.0, 1.0, 4.0, 4.0, 2.5, 2.5, 1.0, 1.0],
+        // Volleys and smashes only, at Kill and Attack's settings, plus reflex volleys
+        // (95 km/h at 1300 with topspin 2) and low balls at the feet (70 km/h at 1000 with
+        // backspin 3).
+        balls: &[
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(20, 2500, 0, 25, -2).kmh(65),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+            shaped(10, 2500, 0, 25, -2).kmh(65),
+            shaped(12, 2500, 0, 25, -2).kmh(65),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+        ],
+    },
+    Drill {
+        key: "killattacknet5",
+        name: ("Kill and Attack Net 5", "Kill and Attack Net 5"),
+        description: (
+            "Own the middle: volleys and smashes where doubles is won. Both start at the net, player 1 on the left and player 2 on the right, and the balls alternate between you. A volley in your half, then middle balls taken in turn: a middle volley, a low ball at the feet through the middle (step back, volley it deep) and a middle smash about 4 m out. Then a drop volley wide, a fast reflex volley at 95 km/h and a smash 2–3 m from the net each. Call every middle ball before it crosses the net. 2.5 s between balls, 5 s between your own, then the drill starts again. Pass mark: no middle ball left or taken by both in 5 loops.",
+            "Baas in het midden: volleys en smashes waar het dubbelspel gewonnen wordt. Beide beginnen aan het net, speler 1 links en speler 2 rechts, en de ballen gaan om en om. Een volley in je eigen helft, dan om de beurt middenballen: een middenvolley, een lage bal aan je voeten door het midden (stap terug, volleer hem diep) en een middensmash op zo’n 4 meter. Dan elk een wijde stopvolley, een snelle reflexvolley van 95 km/u en een smash 2 à 3 meter voor het net. Roep elke middenbal voordat hij over het net is. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw. Norm: in 5 rondes geen middenbal laten liggen of met z’n tweeën nemen.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 2.5), at(2.7, 2.5)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash, Stroke::DropVolley, Stroke::DropVolley, Stroke::Volley, Stroke::Volley, Stroke::Smash, Stroke::Smash],
+        hit_depths: &[1.0, 1.0, 1.0, 1.0, 3.5, 3.5, 4.0, 4.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5],
+        // Volleys and smashes only, at Kill and Attack's settings, plus reflex volleys
+        // (95 km/h at 1300 with topspin 2) and low balls at the feet (70 km/h at 1000 with
+        // backspin 3).
+        balls: &[
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(11, 1000, 0, 25, -3).kmh(70),
+            shaped(11, 1000, 0, 25, -3).kmh(70),
+            shaped(18, 2500, 0, 25, -2).kmh(65),
+            shaped(18, 2500, 0, 25, -2).kmh(65),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(3, 1300, 0, 25, 2).kmh(95),
+            shaped(5, 1300, 0, 25, 2).kmh(95),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
         key: "lobswitch",
         name: ("Lob and switch", "Lob en wissel"),
         description: (
@@ -1541,6 +1716,24 @@ mod tests {
                 assert_eq!(mine.len(), 7, "{}: player {}", d.key, player + 1);
                 assert!(mine.iter().any(|s| matches!(s, Stroke::Dropshot | Stroke::DropVolley)), "{}: player {} drop", d.key, player + 1);
                 assert!(mine.contains(&Stroke::Lob), "{}: player {} lob", d.key, player + 1);
+            }
+        }
+    }
+
+    /// Kill and Attack Net 1 to 5: volleys and smashes only, 2.5 s apart, 7 balls per player,
+    /// with every player getting at least one smash and one volley.
+    #[test]
+    fn volley_and_smash_variants() {
+        let net: Vec<_> = LIBRARY.iter().filter(|d| d.key.starts_with("killattacknet")).collect();
+        assert_eq!(net.len(), 5);
+        for d in net {
+            assert!(d.doubles && d.balls.len() == 14, "{}", d.key);
+            assert!(d.params_at(NORMAL).iter().all(|(_, p)| p.interval == 25), "{}", d.key);
+            for player in 0..2 {
+                let mine: Vec<Stroke> = (0..14).filter(|&j| d.receivers[j] == player).map(|j| d.strokes[j]).collect();
+                assert_eq!(mine.len(), 7, "{}: player {}", d.key, player + 1);
+                assert!(mine.iter().all(|s| matches!(s, Stroke::Volley | Stroke::SwingVolley | Stroke::DropVolley | Stroke::Smash)), "{}", d.key);
+                assert!(mine.contains(&Stroke::Smash) && mine.iter().any(|s| *s != Stroke::Smash), "{}", d.key);
             }
         }
     }
