@@ -1379,9 +1379,31 @@ pub fn App() -> impl IntoView {
     let is_program = move || matches!(pattern.get(), Pattern::Program(_));
     let is_custom = move || matches!(pattern.get(), Pattern::Custom(_));
 
+    // Inside the Android app (android/) there is no browser reload button: this one loads
+    // the newest version of the page. The machine keeps firing when the link drops, so a
+    // running drill is stopped first.
+    let in_app = js_sys::Reflect::has(&window(), &"PusunNative".into()).unwrap_or(false);
+    let refresh = move |_| {
+        let was_running = running.get_untracked();
+        if was_running {
+            stop();
+        }
+        spawn_local(async move {
+            if was_running {
+                TimeoutFuture::new(400).await;
+            }
+            let _ = window().location().reload();
+        });
+    };
+
     view! {
         <header>
             <h1>{move || tr("PT-9001 control")}</h1>
+            <Show when=move || in_app>
+                <button class="refresh" on:click=refresh title=move || tr("Load the newest version of the app")>
+                    "↻ " {move || tr("Refresh app")}
+                </button>
+            </Show>
             <label class="language">
                 <span>{move || tr("Language")}</span>
                 <select prop:value=move || if dutch.get() { "nl" } else { "en" }

@@ -25,6 +25,8 @@ pub fn tr(en: &str) -> &str {
     match en {
         "PT-9001 control" => "PT-9001-bediening",
         "Language" => "Taal",
+        "Refresh app" => "App vernieuwen",
+        "Load the newest version of the app" => "Laad de nieuwste versie van de app",
         "Connect machine" => "Machine verbinden",
         "Connecting…" => "Verbinden…",
         "Disconnect" => "Verbinding verbreken",
