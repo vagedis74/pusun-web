@@ -26,6 +26,8 @@ pub fn tr(en: &str) -> &str {
         "PT-9001 control" => "PT-9001-bediening",
         "Language" => "Taal",
         "Refresh app" => "App vernieuwen",
+        "Search drills by name" => "Zoek oefeningen op naam",
+        "No drill found" => "Geen oefening gevonden",
         "Load the newest version of the app" => "Laad de nieuwste versie van de app",
         "Connect machine" => "Machine verbinden",
         "Connecting…" => "Verbinden…",

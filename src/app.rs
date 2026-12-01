@@ -1375,6 +1375,30 @@ pub fn App() -> impl IntoView {
 
     let connected = move || ctx.name.get().is_some();
     let builder_open = RwSignal::new(false);
+    // Drill search under the header: the text typed, and the drill just jumped to (it is
+    // highlighted for a moment).
+    let drill_query = RwSignal::new(String::new());
+    let found_drill = RwSignal::new(None::<&'static str>);
+    let found_drills = move || -> Vec<&'static Drill<'static>> {
+        let q = drill_query.get().trim().to_lowercase();
+        if q.is_empty() {
+            return Vec::new();
+        }
+        LIBRARY.iter().filter(|d| d.name.0.to_lowercase().contains(&q) || d.name.1.to_lowercase().contains(&q)).collect()
+    };
+    let go_to_drill = move |key: &'static str| {
+        drill_query.set(String::new());
+        if let Some(el) = document().get_element_by_id(&format!("drill-{key}")) {
+            el.scroll_into_view();
+        }
+        found_drill.set(Some(key));
+        spawn_local(async move {
+            TimeoutFuture::new(2_500).await;
+            if found_drill.get_untracked() == Some(key) {
+                found_drill.set(None);
+            }
+        });
+    };
     let quick_open = RwSignal::new(false);
     let is_program = move || matches!(pattern.get(), Pattern::Program(_));
     let is_custom = move || matches!(pattern.get(), Pattern::Custom(_));
@@ -1448,6 +1472,43 @@ pub fn App() -> impl IntoView {
                 <span class="with-help"><button on:click=disconnect>{move || tr("Disconnect")}</button><Help topic="Disconnect" /></span>
             </Show>
         </header>
+
+        // Find a library drill by name (English or Dutch) and jump to it.
+        <div class="drill-search" style:display=move || if padel() { "none" } else { "" }>
+            <input type="search" placeholder=move || tr("Search drills by name") aria-label=move || tr("Search drills by name")
+                autocomplete="off"
+                prop:value=move || drill_query.get()
+                on:input=move |ev| drill_query.set(event_target_value(&ev))
+                on:keydown=move |ev: leptos::ev::KeyboardEvent| match ev.key().as_str() {
+                    "Enter" => {
+                        if let Some(d) = found_drills().first() {
+                            go_to_drill(d.key);
+                        }
+                    }
+                    "Escape" => drill_query.set(String::new()),
+                    _ => {}
+                } />
+            <Show when=move || !drill_query.get().trim().is_empty()>
+                <ul class="search-results">
+                    {move || {
+                        let found = found_drills();
+                        if found.is_empty() {
+                            view! { <li class="hint">{tr("No drill found")}</li> }.into_any()
+                        } else {
+                            found.into_iter().map(|d| view! {
+                                <li><button on:click=move |_| go_to_drill(d.key)>
+                                    <strong>{move || if ui::dutch() { d.name.1 } else { d.name.0 }}</strong>
+                                    <small>{move || {
+                                        let (en, nl) = d.level.label();
+                                        format!("{} · {}", if ui::dutch() { nl } else { en }, tr(if d.doubles { "Doubles" } else { "Singles" }))
+                                    }}</small>
+                                </button></li>
+                            }).collect_view().into_any()
+                        }
+                    }}
+                </ul>
+            </Show>
+        </div>
 
         // One tap starts a library drill at the chosen difficulty and closes the menu.
         <Show when=move || quick_open.get()>
@@ -1772,7 +1833,8 @@ pub fn App() -> impl IntoView {
                         let balls = d.points().len();
                         view! {
                             <article class="drill" id=format!("drill-{}", d.key)
-                                class:playing=move || running.get() && active_drill.get() == Some(d.key)>
+                                class:playing=move || running.get() && active_drill.get() == Some(d.key)
+                                class:found=move || found_drill.get() == Some(d.key)>
                                 <div class="drill-head">
                                     <span class="drill-name" tabindex="0" data-drill=d.key
                                         class:open=move || open_pop.get() == Some(d.key)

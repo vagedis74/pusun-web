@@ -156,3 +156,14 @@ button.quick-drill.selected { box-shadow: inset 0 0 0 3px #fff8, 0 2px 6px #d32f
 .ai-drill-link { display: inline-block; padding: .5rem .8rem; border-radius: .5rem; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; text-decoration: none; }
 .ai-drill-link:hover, .ai-drill-link:focus-visible { background: var(--accent); color: #fff; }
 .log-actions { display: flex; gap: .75rem; align-items: center; margin: .5rem 0; }
+
+/* Drill search under the header */
+.drill-search { position: relative; margin: .5rem 0; }
+.drill-search input { width: 100%; box-sizing: border-box; font-size: 1rem; padding: .5rem .7rem; border: 1px solid #bbb; border-radius: .5rem; }
+.search-results { list-style: none; margin: .25rem 0 0; padding: .25rem; border: 1px solid #ddd; border-radius: .5rem; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); position: absolute; left: 0; right: 0; z-index: 20; max-height: 60vh; overflow-y: auto; }
+.search-results li { margin: 0; }
+.search-results li.hint { padding: .4rem .6rem; }
+.search-results button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: .5rem; text-align: left; border: 0; background: none; padding: .5rem .6rem; border-radius: .35rem; }
+.search-results button:hover, .search-results button:focus-visible { background: #eef5ee; }
+.drill { scroll-margin-top: 5rem; }
+.drill.found { outline: 3px solid #2e7d32; outline-offset: 2px; transition: outline-color .3s; }
