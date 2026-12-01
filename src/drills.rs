@@ -926,6 +926,90 @@ pub const LIBRARY: &[Drill<'static>] = &[
         ],
     },
     Drill {
+        key: "killattack3",
+        name: ("Kill and Attack 3", "Kill and Attack 3"),
+        description: (
+            "Kill and Attack as ping-pong: the balls alternate between the players on every ball, so neither can rest. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Each gets a backhand and a forehand from the baseline, then a short ball to attack with the forehand, then moves in for three volleys (the last one through the middle for both) and one smash 2–3 m from the net. 2.5 s between balls, 5 s between your own balls, then the drill starts again.",
+            "Kill and Attack als pingpong: de ballen gaan om en om naar de spelers, dus niemand kan rusten. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Elk krijgt een backhand en een forehand vanaf de achterlijn, dan een korte bal om met de forehand aan te vallen, loopt dan in voor drie volleys (de laatste voor beiden door het midden) en één smash 2 à 3 meter voor het net. 2,5 s tussen de ballen, 5 s tussen je eigen ballen, daarna begint de oefening opnieuw.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[
+            Stroke::Backhand, Stroke::Forehand,
+            Stroke::Forehand, Stroke::Backhand,
+            Stroke::Forehand, Stroke::Forehand,
+            Stroke::Volley, Stroke::Volley,
+            Stroke::Volley, Stroke::Volley,
+            Stroke::Volley, Stroke::Volley,
+            Stroke::Smash, Stroke::Smash,
+        ],
+        hit_depths: &[0.0, 0.0, 0.0, 0.0, 9.9, 9.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5],
+        // Kill and Attack's settings per stroke type; the middle volley (point 4) is the
+        // same ball for both players.
+        balls: &[
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(100),
+            shaped(24, 900, 0, 25, 3).kmh(100),
+            shaped(26, 900, 0, 25, 3).kmh(90),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(20, 900, 0, 25, 3).kmh(90),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
+        key: "killattack4",
+        name: ("Kill and Attack 4", "Kill and Attack 4"),
+        description: (
+            "Kill and Attack as a net war: less baseline, more net. Both start 1 m behind the baseline, player 1 on the left and player 2 on the right. Each attacks a short ball with the forehand and follows it in with a swing volley from mid-court. Then six volleys, alternating: one close in, one wide and one through the middle each. Finish with two smashes each: the first 2–3 m from the net, the second a deeper lob taken about 4 m from the net. 2.5 s between balls, then the drill starts again.",
+            "Kill and Attack als netgevecht: minder achterlijn, meer net. Beide beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Elk valt een korte bal aan met de forehand en loopt door voor een swingvolley vanaf het midden van de baan. Dan zes volleys om en om: elk één dicht bij het net, één wijd en één door het midden. Tot slot elk twee smashes: de eerste 2 à 3 meter voor het net, de tweede een diepere lob, genomen op zo’n 4 meter van het net. 2,5 s tussen de ballen, daarna begint de oefening opnieuw.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        strokes: &[
+            Stroke::Forehand, Stroke::SwingVolley,
+            Stroke::Forehand, Stroke::SwingVolley,
+            Stroke::Volley, Stroke::Volley,
+            Stroke::Volley, Stroke::Volley,
+            Stroke::Volley, Stroke::Volley,
+            Stroke::Smash, Stroke::Smash,
+            Stroke::Smash, Stroke::Smash,
+        ],
+        hit_depths: &[9.9, 4.0, 9.9, 4.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 2.5, 4.0, 4.0],
+        // Kill and Attack's settings per stroke type. Volleys: close in (3, 5), wide (1, 7)
+        // and the shared middle ball (4). The second smash of each player is a deeper lob.
+        balls: &[
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(10, 1300, 0, 25, 2).kmh(80),
+            shaped(20, 900, 0, 25, 3).kmh(90),
+            shaped(12, 1300, 0, 25, 2).kmh(80),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(1, 1300, 0, 25, 2).kmh(80),
+            shaped(7, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+            shaped(16, 2500, 0, 25, -2).kmh(65),
+            shaped(19, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
         key: "lobswitch",
         name: ("Lob and switch", "Lob en wissel"),
         description: (
@@ -1056,31 +1140,31 @@ mod tests {
         }
     }
 
-    /// The Kill and Attack drills play their own speeds (machine value = km/h + 30); the
-    /// rest stay at DRILL_KMH.
+    /// The Kill and Attack drills play their own speeds (machine value = km/h + 30), 2.5 s
+    /// apart, with a fixed stroke mix per player; every other drill stays at DRILL_KMH.
     #[test]
     fn own_speeds_are_kept() {
-        let own: [(&str, [u8; 14]); 2] = [
-            ("killattack", [90, 100, 90, 90, 100, 90, 80, 80, 80, 80, 80, 80, 65, 65]),
-            ("killattack2", [100, 90, 90, 100, 90, 90, 80, 80, 80, 80, 65, 65, 65, 65]),
+        // key, speeds in play order, per player [forehand, backhand, volley, swing volley, smash]
+        // (`None`: strokes worked out by the animation, not listed).
+        let own: [(&str, [u8; 14], Option<[usize; 5]>); 4] = [
+            ("killattack", [90, 100, 90, 90, 100, 90, 80, 80, 80, 80, 80, 80, 65, 65], None),
+            ("killattack2", [100, 90, 90, 100, 90, 90, 80, 80, 80, 80, 65, 65, 65, 65], Some([2, 1, 0, 2, 2])),
+            ("killattack3", [90, 100, 100, 90, 90, 90, 80, 80, 80, 80, 80, 80, 65, 65], Some([2, 1, 3, 0, 1])),
+            ("killattack4", [90, 80, 90, 80, 80, 80, 80, 80, 80, 80, 65, 65, 65, 65], Some([1, 0, 3, 1, 2])),
         ];
-        for (key, want) in own {
+        for (key, want, mix) in own {
             let d = LIBRARY.iter().find(|d| d.key == key).unwrap();
             let speeds: Vec<u8> = d.params_at(NORMAL).iter().map(|(_, p)| p.speed - 30).collect();
             assert_eq!(speeds, want, "{key}");
             assert!(d.params_at(NORMAL).iter().all(|(_, p)| p.interval == 25), "{key}");
+            let Some(mix) = mix else { continue };
+            for player in 0..2 {
+                let count = |s: Stroke| (0..d.balls.len()).filter(|&j| d.receivers[j] == player && d.strokes[j] == s).count();
+                let got = [Stroke::Forehand, Stroke::Backhand, Stroke::Volley, Stroke::SwingVolley, Stroke::Smash].map(count);
+                assert_eq!(got, mix, "{key}: player {}", player + 1);
+            }
         }
-        // Kill and Attack 2: per player 2 forehands, 1 backhand, 2 swing volleys, 2 smashes.
-        let d = LIBRARY.iter().find(|d| d.key == "killattack2").unwrap();
-        for player in 0..2 {
-            let count = |s: Stroke| (0..d.balls.len()).filter(|&j| d.receivers[j] == player && d.strokes[j] == s).count();
-            assert_eq!(
-                [count(Stroke::Forehand), count(Stroke::Backhand), count(Stroke::SwingVolley), count(Stroke::Smash)],
-                [2, 1, 2, 2],
-                "player {}", player + 1
-            );
-        }
-        for other in LIBRARY.iter().filter(|o| !own.iter().any(|(k, _)| *k == o.key)) {
+        for other in LIBRARY.iter().filter(|o| !own.iter().any(|(k, ..)| *k == o.key)) {
             assert!(other.params_at(NORMAL).iter().all(|(_, p)| p.speed == DRILL_KMH + 30), "{}", other.key);
         }
     }
