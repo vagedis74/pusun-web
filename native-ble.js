@@ -237,6 +237,13 @@
   });
 
   Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => bluetooth });
+  // The WebView's clipboard API is unreliable (Copy log in the BLE log); copy natively.
+  if (typeof N.copyText === "function") {
+    const clipboard = {
+      writeText: (t) => (N.copyText(String(t)) ? Promise.resolve() : Promise.reject(new DOMException("Copy refused", "NotAllowedError"))),
+    };
+    Object.defineProperty(Navigator.prototype, "clipboard", { configurable: true, get: () => clipboard });
+  }
   // src/ble.rs checks notification events with `instanceof BluetoothRemoteGATTCharacteristic`.
   Object.assign(window, { BluetoothDevice, BluetoothRemoteGATTServer, BluetoothRemoteGATTService, BluetoothRemoteGATTCharacteristic });
   N.ready();

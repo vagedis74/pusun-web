@@ -17,6 +17,8 @@ import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -79,6 +81,17 @@ public class BleBridge {
         @Override
         public void onReceive(Context c, Intent i) {
             int s = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1);
+            if (s == BluetoothAdapter.STATE_TURNING_OFF || s == BluetoothAdapter.STATE_OFF) {
+                // The link dies with Bluetooth, usually without a callback: tell the page now,
+                // not when its next write fails.
+                main.post(() -> {
+                    stopScanNow();
+                    if (gatt != null) {
+                        Log.i(TAG, "Bluetooth turned off; dropping the link");
+                        closeGatt(true);
+                    }
+                });
+            }
             if (s == BluetoothAdapter.STATE_ON || s == BluetoothAdapter.STATE_OFF) {
                 emit(obj("type", "availability", "value", s == BluetoothAdapter.STATE_ON));
             }
@@ -141,6 +154,17 @@ public class BleBridge {
     @JavascriptInterface
     public boolean available() {
         return allowed() && bleReady() && adapter.isEnabled();
+    }
+
+    /** Copies text to the phone's clipboard; the WebView's own clipboard API is unreliable. */
+    @JavascriptInterface
+    public boolean copyText(String text) {
+        if (!allowed()) return false;
+        main.post(() -> {
+            ClipboardManager cm = activity.getSystemService(ClipboardManager.class);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("pusun-web", text));
+        });
+        return true;
     }
 
     /** Machines picked before, newest first: [{id, name}]. */

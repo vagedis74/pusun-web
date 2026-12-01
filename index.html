@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PT-9001 control</title>
     <link data-trunk rel="copy-dir" href="subs" />
-    <link data-trunk rel="copy-file" href="native-ble.js" />
     <!-- Bluetooth for the Android app (android/); does nothing in a normal browser.
-         A classic script, so it runs before the app's module script. -->
-    <script src="native-ble.js"></script>
+         A classic script, so it runs before the app's module script. Trunk gives it a
+         hashed name: Cloudflare tells browsers to cache .js for 4 hours, so a fixed
+         name would keep phones on an old version. -->
+    <script data-trunk src="native-ble.js"></script>
     <link data-trunk rel="css" href="style.css" />
     <link data-trunk rel="rust" data-wasm-opt="z" />
   </head>
