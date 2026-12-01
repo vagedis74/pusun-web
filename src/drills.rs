@@ -33,14 +33,24 @@ pub(crate) struct Ball {
     interval: u8,
     /// −6..=+6; negative is backspin.
     spin: i8,
+    /// Ball speed as the app shows it (km/h); 0 plays it at [`DRILL_KMH`] like every other
+    /// drill ball. Set with [`Ball::kmh`] by drills written with their own speeds.
+    kmh: u8,
+}
+
+impl Ball {
+    /// This ball at its own speed (km/h as the app shows it) instead of [`DRILL_KMH`].
+    pub(crate) const fn kmh(self, kmh: u8) -> Ball {
+        Ball { kmh, ..self }
+    }
 }
 
 const fn ball(point: u8, interval: u8) -> Ball {
-    Ball { point, height: None, speed: 0, interval, spin: 0 }
+    Ball { point, height: None, speed: 0, interval, spin: 0, kmh: 0 }
 }
 
 pub(crate) const fn shaped(point: u8, height: u16, speed: i8, interval: u8, spin: i8) -> Ball {
-    Ball { point, height: Some(height), speed, interval, spin }
+    Ball { point, height: Some(height), speed, interval, spin, kmh: 0 }
 }
 
 /// A spot on the court in metres, as seen by the players facing the net: `x` from the
@@ -351,7 +361,7 @@ fn ball_path(d: &Drill) -> String {
 }
 
 /// Difficulty 1..=5. Each drill is written at [`NORMAL`]; every step up feeds the
-/// next ball 0.5 s sooner, every step down later. Speed is always [`DRILL_KMH`].
+/// next ball 0.5 s sooner, every step down later. Speed never changes with difficulty.
 pub const DIFFICULTIES: [(u8, &str, &str); 5] = [
     (1, "Very easy", "Heel makkelijk"),
     (2, "Easy", "Makkelijk"),
@@ -364,6 +374,7 @@ pub const NORMAL: u8 = 3;
 const INTERVAL_STEP: i16 = 5;
 /// Ball speed of every drill ball, as the app shows it (km/h); the machine value is 30 more.
 /// It is the same at every difficulty, so difficulty only changes the gap between balls.
+/// A drill written with its own speeds sets them per ball ([`Ball::kmh`]).
 pub const DRILL_KMH: u8 = 100;
 
 /// A drill. Library drills borrow `'static` data; a generated one borrows from its owner
@@ -409,7 +420,7 @@ impl Drill<'_> {
                 let p = DrillPoint {
                     lr: d.lr,
                     ud: b.height.unwrap_or(d.ud),
-                    speed: DRILL_KMH + 30,
+                    speed: if b.kmh > 0 { b.kmh } else { DRILL_KMH } + 30,
                     interval: (b.interval as i16 - INTERVAL_STEP * step).max(0) as u8,
                     spin: (50 + 5 * b.spin as i16) as u8,
                 };
@@ -826,6 +837,51 @@ pub const LIBRARY: &[Drill<'static>] = &[
         ],
     },
     Drill {
+        key: "killattack",
+        name: ("Kill and Attack", "Kill and Attack"),
+        description: (
+            "Both players start 1 m behind the baseline, player 1 on the left and player 2 on the right. Player 1 gets a backhand in the far left corner, a forehand just left of the middle and a short ball 2 m inside the baseline: attack it. Then player 2 gets the same, mirrored: a backhand 1 m right of the middle, a ball into the far right corner and a short ball. All low and fast with topspin. Then to the net: player 1 swing-volleys 2 m from the net, volleys 2 m left and a ball just right of the middle; player 2 swing-volleys and volleys on the right and the middle ball. Finally one smash each, 2–3 m from the net. 2.5 s between balls, then the drill starts again.",
+            "Beide spelers beginnen 1 meter achter de achterlijn, speler 1 links en speler 2 rechts. Speler 1 krijgt een backhand in de linkerhoek, een forehand net links van het midden en een korte bal 2 meter binnen de achterlijn: val aan. Daarna krijgt speler 2 hetzelfde, gespiegeld: een backhand 1 meter rechts van het midden, een bal in de rechterhoek en een korte bal. Alles laag en snel met topspin. Dan naar het net: speler 1 speelt een swingvolley 2 meter voor het net, een volley 2 meter links en een bal net rechts van het midden; speler 2 een swingvolley en volley rechts en de middenbal. Tot slot ieder één smash, 2 à 3 meter voor het net. 2,5 s tussen de ballen, daarna begint de oefening opnieuw.",
+        ),
+        level: Level::Advanced,
+        doubles: true,
+        pause: DrillPause::None,
+        machine: MACHINE,
+        // 1 m behind the baseline.
+        players: &[at(-2.7, 12.9), at(2.7, 12.9)],
+        receivers: &[0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1],
+        strokes: &[
+            Stroke::Backhand, Stroke::Forehand, Stroke::Groundstroke,
+            Stroke::Backhand, Stroke::Forehand, Stroke::Groundstroke,
+            Stroke::SwingVolley, Stroke::Volley, Stroke::Volley,
+            Stroke::SwingVolley, Stroke::Volley, Stroke::Volley,
+            Stroke::Smash, Stroke::Smash,
+        ],
+        // Short balls 2 m inside the baseline, swing volleys 2 m and volleys 1 m from the
+        // net, smashes 2–3 m from the net.
+        hit_depths: &[0.0, 0.0, 9.9, 0.0, 0.0, 9.9, 2.0, 1.0, 1.0, 2.0, 1.0, 1.0, 2.5, 2.5],
+        // Written by the user with its own speeds: groundstrokes 90/100 km/h at height 900
+        // with topspin 3, volleys 80 km/h at 1300 with topspin 2, smashes 65 km/h at 2500 with
+        // backspin 2. The middle volley (point 4) is the same ball for both players. The
+        // machine cannot pick a random spot, so each smash has a fixed one.
+        balls: &[
+            shaped(22, 900, 0, 25, 3).kmh(90),
+            shaped(24, 900, 0, 25, 3).kmh(100),
+            shaped(17, 900, 0, 25, 3).kmh(90),
+            shaped(26, 900, 0, 25, 3).kmh(90),
+            shaped(28, 900, 0, 25, 3).kmh(100),
+            shaped(19, 900, 0, 25, 3).kmh(90),
+            shaped(3, 1300, 0, 25, 2).kmh(80),
+            shaped(2, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(5, 1300, 0, 25, 2).kmh(80),
+            shaped(6, 1300, 0, 25, 2).kmh(80),
+            shaped(4, 1300, 0, 25, 2).kmh(80),
+            shaped(9, 2500, 0, 25, -2).kmh(65),
+            shaped(13, 2500, 0, 25, -2).kmh(65),
+        ],
+    },
+    Drill {
         key: "lobswitch",
         name: ("Lob and switch", "Lob en wissel"),
         description: (
@@ -953,6 +1009,20 @@ mod tests {
                 let n = |s: &str| s.split('"').next().unwrap().split(';').count();
                 assert_eq!(n(part.0), n(part.1), "{}: values vs keyTimes", d.key);
             }
+        }
+    }
+
+    /// Kill and Attack plays its own speeds (machine value = km/h + 30); the rest stay at
+    /// DRILL_KMH.
+    #[test]
+    fn own_speeds_are_kept() {
+        let d = LIBRARY.iter().find(|d| d.key == "killattack").unwrap();
+        assert_eq!(d.balls.len(), 14);
+        let speeds: Vec<u8> = d.params_at(NORMAL).iter().map(|(_, p)| p.speed - 30).collect();
+        assert_eq!(speeds, [90, 100, 90, 90, 100, 90, 80, 80, 80, 80, 80, 80, 65, 65]);
+        assert!(d.params_at(NORMAL).iter().all(|(_, p)| p.interval == 25));
+        for other in LIBRARY.iter().filter(|o| o.key != "killattack") {
+            assert!(other.params_at(NORMAL).iter().all(|(_, p)| p.speed == DRILL_KMH + 30), "{}", other.key);
         }
     }
 
